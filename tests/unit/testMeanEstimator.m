@@ -1,0 +1,98 @@
+function tests = testMeanEstimator
+    tests = functiontests(localfunctions);
+end
+
+function testConstructorDefaults(testCase)
+    estimator = sbso.estimation.MeanEstimator();
+
+    verifyEqual(testCase, estimator.ConfidenceLevel, 0.95);
+    verifyEqual(testCase, estimator.Name, "MeanEstimator");
+    verifyTrue(testCase, isstruct(estimator.Metadata));
+end
+
+function testScalarVectorEstimate(testCase)
+    estimator = sbso.estimation.MeanEstimator();
+
+    result = estimator.estimate([1; 2; 3; 4]);
+
+    verifyEqual(testCase, result.Estimate, 2.5, 'AbsTol', 1e-12);
+    verifyEqual(testCase, result.Variance, var([1; 2; 3; 4], 0), 'AbsTol', 1e-12);
+    verifyEqual(testCase, result.StandardError, sqrt(var([1; 2; 3; 4], 0) / 4), 'AbsTol', 1e-12);
+    verifyEqual(testCase, result.NumReplications, 4);
+    verifyEqual(testCase, result.DegreesFreedom, 3);
+    verifyEqual(testCase, result.ConfidenceLevel, 0.95);
+end
+
+function testMatrixEstimate(testCase)
+    estimator = sbso.estimation.MeanEstimator();
+
+    Y = [1 10; 2 20; 3 30; 4 40];
+    result = estimator.estimate(Y);
+
+    verifyEqual(testCase, result.Estimate, [2.5 25], 'AbsTol', 1e-12);
+    verifyEqual(testCase, result.Variance, var(Y, 0, 1), 'AbsTol', 1e-12);
+    verifyEqual(testCase, result.StandardError, sqrt(var(Y, 0, 1) / 4), 'AbsTol', 1e-12);
+    verifyEqual(testCase, result.NumReplications, 4);
+end
+
+function testSingleReplication(testCase)
+    estimator = sbso.estimation.MeanEstimator();
+
+    result = estimator.estimate(7);
+
+    verifyEqual(testCase, result.Estimate, 7);
+    verifyTrue(testCase, isnan(result.Variance));
+    verifyTrue(testCase, isnan(result.StandardError));
+    verifyTrue(testCase, isnan(result.HalfWidth));
+    verifyEqual(testCase, result.NumReplications, 1);
+    verifyEqual(testCase, result.DegreesFreedom, 0);
+end
+
+function testCustomConfidenceLevel(testCase)
+    estimator = sbso.estimation.MeanEstimator('ConfidenceLevel', 0.90);
+
+    result = estimator.estimate([1; 2; 3; 4]);
+
+    verifyEqual(testCase, result.ConfidenceLevel, 0.90);
+end
+
+function testToStruct(testCase)
+    estimator = sbso.estimation.MeanEstimator( ...
+        'ConfidenceLevel', 0.90, ...
+        'Name', 'customMean', ...
+        'Metadata', struct('source', 'unit-test'));
+
+    s = estimator.toStruct();
+
+    verifyEqual(testCase, s.name, "customMean");
+    verifyEqual(testCase, s.confidenceLevel, 0.90);
+    verifyEqual(testCase, s.metadata.source, 'unit-test');
+end
+
+function testInvalidObservations(testCase)
+    estimator = sbso.estimation.MeanEstimator();
+
+    verifyError(testCase, ...
+        @() estimator.estimate([]), ...
+        'SBSO:MeanEstimator:InvalidObservations');
+end
+
+function testNonFiniteObservations(testCase)
+    estimator = sbso.estimation.MeanEstimator();
+
+    verifyError(testCase, ...
+        @() estimator.estimate([1; NaN]), ...
+        'SBSO:MeanEstimator:NonFiniteObservations');
+end
+
+function testInvalidConfidenceLevel(testCase)
+    verifyError(testCase, ...
+        @() sbso.estimation.MeanEstimator('ConfidenceLevel', 1.0), ...
+        'SBSO:MeanEstimator:InvalidConfidenceLevel');
+end
+
+function testInvalidMetadata(testCase)
+    verifyError(testCase, ...
+        @() sbso.estimation.MeanEstimator('Metadata', 12), ...
+        'SBSO:MeanEstimator:InvalidMetadata');
+end

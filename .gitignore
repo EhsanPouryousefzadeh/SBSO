@@ -1,0 +1,40 @@
+# MATLAB generated files
+*.asv
+*.m~
+*.autosave
+slprj/
+codegen/
+*.mex*
+*.mlappinstall
+
+# MATLAB test/cache/output
+*.log
+logs/
+
+# Local scientific results and evidence
+results/
+output/
+outputs/
+
+# Manuscript/research working files
+manuscript/
+manuscripts/
+
+# Operating-system metadata
+Thumbs.db
+Desktop.ini
+desktop.ini
+.DS_Store
+
+# IDE/editor state
+.vscode/
+.idea/
+
+# Temporary and backup files
+*.bak
+*.tmp
+*.temp
+~$*
+
+# Archive bundles
+*.zip

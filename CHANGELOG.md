@@ -1,0 +1,31 @@
+# Changelog
+
+All notable public changes to the SBSO MATLAB Toolbox are documented in this file.
+
+## Unreleased
+
+### Added
+
+- MATLAB research-software framework for stochastic black-box simulation optimisation.
+- Oracle-mediated Monte Carlo evaluation through `EvaluationOracle`.
+- Monte Carlo estimation and uncertainty summaries for stochastic evaluations.
+- Explicit simulation-budget accounting through `BudgetController`.
+- Decision-level evaluation archives with compatibility checks and pooled summaries.
+- Recorded-context overlap detection for Oracle-produced stochastic evidence before archive pooling.
+- Separate post-optimisation validation through `ValidationProtocol` and `ValidationResult`.
+- Reproducible RNG and replication-context handling.
+- Continuous bounded decision-space support through `BoxSpace`.
+- `RandomSearch`.
+- `ArchiveBandSearch`.
+- `SPSA`.
+- `GaussianProcessBO`.
+- `UncertaintyAwareLipschitzBandSearch`.
+- Solver-specific noisy-quadratic optimisation and validation examples.
+- Common five-solver workflow-conformance example.
+- Focused ABS--UALBS study definitions and read-only evidence aggregation/reconstruction workflow.
+- Unit and integration tests.
+- Public reproducibility documentation.
+
+### Distribution
+
+- Archived focused-study results and derived evidence are distributed separately from the source repository and are not required for normal toolbox use.

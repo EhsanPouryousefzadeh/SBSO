@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use SBSO in research, please cite this software using the metadata in this file."
+title: "SBSO: A MATLAB Research-Software Framework for Stochastic Black-Box Simulation Optimisation"
+type: software
+authors:
+  - family-names: "Pouryousefzadeh"
+    given-names: "Ehsan"
+repository-code: "https://github.com/EhsanPouryousefzadeh/SBSO"
+license: "BSD-3-Clause"
+keywords:
+  - "stochastic simulation optimisation"
+  - "black-box optimisation"
+  - "Monte Carlo simulation"
+  - "research software"
+  - "MATLAB"

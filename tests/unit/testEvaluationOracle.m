@@ -1,0 +1,249 @@
+function tests = testEvaluationOracle
+    tests = functiontests(localfunctions);
+end
+
+function testConstrainedEvaluation(testCase)
+    oracle = localConstrainedOracle();
+
+    result = oracle.evaluate([0.2 0.3], 10);
+
+    verifyEqual(testCase, result.X, [0.2 0.3]);
+    verifyEqual(testCase, result.constraintEstimates(), -0.5, 'AbsTol', 1e-12);
+    verifyTrue(testCase, result.isFeasible());
+    verifyEqual(testCase, result.NumReplications, 10);
+    verifyTrue(testCase, result.hasObjective());
+    verifyTrue(testCase, result.hasConstraints());
+    verifyTrue(testCase, result.hasFeasibility());
+end
+
+function testUnconstrainedEvaluation(testCase)
+    space = sbso.space.BoxSpace([-5 -5], [5 5]);
+
+    sim = sbso.simulation.FunctionSimulator(@(x,ctx) struct( ...
+        'objective', sum(x.^2)), ...
+        'Name', 'deterministicQuadratic');
+
+    oracle = sbso.core.EvaluationOracle( ...
+        'DecisionSpace', space, ...
+        'Simulator', sim, ...
+        'ObjectiveMap', @(out,x,ctx) out.objective, ...
+        'RNGManager', sbso.rng.RNGManager(11));
+
+    result = oracle.evaluate([1 2], 5);
+
+    verifyEqual(testCase, result.objectiveEstimate(), 5, 'AbsTol', 1e-12);
+    verifyFalse(testCase, result.hasConstraints());
+    verifyTrue(testCase, result.hasFeasibility());
+    verifyTrue(testCase, result.isFeasible());
+    verifyEqual(testCase, result.NumReplications, 5);
+end
+
+function testEvaluationCounterAndBatchId(testCase)
+    oracle = localConstrainedOracle();
+
+    r1 = oracle.evaluate([0.1 0.1], 3);
+    r2 = oracle.evaluate([0.2 0.2], 3);
+
+    verifyEqual(testCase, r1.EvaluationId, 1);
+    verifyEqual(testCase, r2.EvaluationId, 2);
+    verifyEqual(testCase, r1.BatchId, "eval_1");
+    verifyEqual(testCase, r2.BatchId, "eval_2");
+end
+
+function testExplicitEvaluationIdAndBatchId(testCase)
+    oracle = localConstrainedOracle();
+
+    result = oracle.evaluate([0.2 0.3], 4, ...
+        'EvaluationId', 25, ...
+        'BatchId', 'custom_batch');
+
+    verifyEqual(testCase, result.EvaluationId, 25);
+    verifyEqual(testCase, result.BatchId, "custom_batch");
+end
+
+function testOutsideSpaceErrorPolicy(testCase)
+    oracle = localConstrainedOracle();
+
+    verifyError(testCase, ...
+        @() oracle.evaluate([10 0], 3), ...
+        'SBSO:EvaluationOracle:DecisionOutsideSpace');
+end
+
+function testOutsideSpaceProjectPolicy(testCase)
+    space = sbso.space.BoxSpace([-1 -1], [1 1]);
+
+    sim = sbso.simulation.FunctionSimulator(@(x,ctx) struct( ...
+        'objective', sum(x.^2), ...
+        'constraint', x(1) + x(2) - 1), ...
+        'Name', 'projectedQuadratic');
+
+    oracle = sbso.core.EvaluationOracle( ...
+        'DecisionSpace', space, ...
+        'Simulator', sim, ...
+        'ObjectiveMap', @(out,x,ctx) out.objective, ...
+        'ConstraintMap', @(out,x,ctx) out.constraint, ...
+        'RepairPolicy', 'project', ...
+        'RNGManager', sbso.rng.RNGManager(123));
+
+    result = oracle.evaluate([2 0.5], 3);
+
+    verifyEqual(testCase, result.X, [1 0.5], 'AbsTol', 1e-12);
+    verifyEqual(testCase, result.BatchMetadata.repair.wasRepaired, true);
+    verifyEqual(testCase, result.BatchMetadata.repair.originalX, [2 0.5]);
+    verifyEqual(testCase, result.BatchMetadata.repair.evaluatedX, [1 0.5]);
+end
+
+function testScenarioKeys(testCase)
+    oracle = localConstrainedOracle();
+
+    scenarioKeys = ["s1" "s2" "s3"];
+
+    result = oracle.evaluate([0.2 0.3], 3, ...
+        'ScenarioKeys', scenarioKeys);
+
+    verifyEqual(testCase, result.RNGMetadata.scenarioKeys, scenarioKeys);
+    verifyEqual(testCase, result.NumReplications, 3);
+end
+
+function testDeterministicRepeatedEvaluation(testCase)
+    oracle1 = localNoisyOracle(777);
+    oracle2 = localNoisyOracle(777);
+
+    r1 = oracle1.evaluate([0.2 0.3], 20);
+    r2 = oracle2.evaluate([0.2 0.3], 20);
+
+    verifyEqual(testCase, r1.objectiveEstimate(), r2.objectiveEstimate(), ...
+        'AbsTol', 1e-12);
+    verifyEqual(testCase, r1.constraintEstimates(), r2.constraintEstimates(), ...
+        'AbsTol', 1e-12);
+end
+
+function testInvalidObjectiveMapOutput(testCase)
+    space = sbso.space.BoxSpace([-5 -5], [5 5]);
+
+    sim = sbso.simulation.FunctionSimulator(@(x,ctx) struct( ...
+        'objective', "not numeric"), ...
+        'Name', 'badObjectiveSimulator');
+
+    oracle = sbso.core.EvaluationOracle( ...
+        'DecisionSpace', space, ...
+        'Simulator', sim, ...
+        'ObjectiveMap', @(out,x,ctx) out.objective);
+
+    verifyError(testCase, ...
+        @() oracle.evaluate([0 0], 2), ...
+        'SBSO:EvaluationOracle:InvalidObjectiveObservation');
+end
+
+function testConstraintDimensionChanged(testCase)
+    space = sbso.space.BoxSpace([-5 -5], [5 5]);
+
+    sim = sbso.simulation.FunctionSimulator(@(x,ctx) struct( ...
+        'objective', sum(x.^2), ...
+        'replicationIndex', ctx.ReplicationIndex), ...
+        'Name', 'changingConstraintSimulator');
+
+    oracle = sbso.core.EvaluationOracle( ...
+        'DecisionSpace', space, ...
+        'Simulator', sim, ...
+        'ObjectiveMap', @(out,x,ctx) out.objective, ...
+        'ConstraintMap', @(out,x,ctx) localChangingConstraint(out));
+
+    verifyError(testCase, ...
+        @() oracle.evaluate([0 0], 3), ...
+        'SBSO:EvaluationOracle:ConstraintDimensionChanged');
+end
+
+function testToStruct(testCase)
+    oracle = localConstrainedOracle();
+
+    s = oracle.toStruct();
+
+    verifyEqual(testCase, s.name, "EvaluationOracle");
+    verifyEqual(testCase, s.repairPolicy, "error");
+    verifyFalse(testCase, s.storeRawOutputs);
+    verifyTrue(testCase, s.storeMappedOutputs);
+    verifyTrue(testCase, isfield(s, 'rngManager'));
+    verifyTrue(testCase, isfield(s, 'objectiveEstimator'));
+    verifyTrue(testCase, isfield(s, 'constraintEstimator'));
+    verifyTrue(testCase, isfield(s, 'feasibilityAudit'));
+end
+
+function testGenericEstimatorOption(testCase)
+    space = sbso.space.BoxSpace([-5 -5], [5 5]);
+
+    sim = sbso.simulation.FunctionSimulator(@(x,ctx) struct( ...
+        'objective', sum(x.^2), ...
+        'constraint', x(1) + x(2) - 1), ...
+        'Name', 'toySimulator');
+
+    estimator = sbso.estimation.MeanEstimator();
+
+    oracle = sbso.core.EvaluationOracle( ...
+        'DecisionSpace', space, ...
+        'Simulator', sim, ...
+        'ObjectiveMap', @(out,x,ctx) out.objective, ...
+        'ConstraintMap', @(out,x,ctx) out.constraint, ...
+        'Estimator', estimator, ...
+        'RNGManager', sbso.rng.RNGManager(12345), ...
+        'FeasibilityAudit', sbso.constraints.FeasibilityAudit( ...
+            'Rule', 'point-estimate', ...
+            'Tolerance', 0, ...
+            'ConstraintNames', "linearConstraint"));
+
+    result = oracle.evaluate([0.2 0.3], 5);
+
+    testCase.verifyClass(result, 'sbso.core.EvaluationResult');
+    testCase.verifyEqual(result.NumReplications, 5);
+    testCase.verifyEqual(result.objectiveEstimate(), 0.13, 'AbsTol', 1e-12);
+    testCase.verifyEqual(result.constraintEstimates(), -0.5, 'AbsTol', 1e-12);
+    testCase.verifyTrue(result.isFeasible());
+end
+
+function oracle = localConstrainedOracle()
+    space = sbso.space.BoxSpace([-5 -5], [5 5]);
+
+    sim = sbso.simulation.FunctionSimulator(@(x,ctx) struct( ...
+        'objective', sum(x.^2), ...
+        'constraint', x(1) + x(2) - 1), ...
+        'Name', 'deterministicConstrainedQuadratic');
+
+    oracle = sbso.core.EvaluationOracle( ...
+        'DecisionSpace', space, ...
+        'Simulator', sim, ...
+        'ObjectiveMap', @(out,x,ctx) out.objective, ...
+        'ConstraintMap', @(out,x,ctx) out.constraint, ...
+        'RNGManager', sbso.rng.RNGManager(12345), ...
+        'FeasibilityAudit', sbso.constraints.FeasibilityAudit( ...
+            'Rule', 'point-estimate', ...
+            'Tolerance', 0, ...
+            'ConstraintNames', "linearConstraint"));
+end
+
+function oracle = localNoisyOracle(seed)
+    space = sbso.space.BoxSpace([-5 -5], [5 5]);
+
+    sim = sbso.simulation.FunctionSimulator(@(x,ctx) struct( ...
+        'objective', sum(x.^2) + randn(ctx.Stream), ...
+        'constraint', x(1) + x(2) - 1), ...
+        'Name', 'noisyConstrainedQuadratic');
+
+    oracle = sbso.core.EvaluationOracle( ...
+        'DecisionSpace', space, ...
+        'Simulator', sim, ...
+        'ObjectiveMap', @(out,x,ctx) out.objective, ...
+        'ConstraintMap', @(out,x,ctx) out.constraint, ...
+        'RNGManager', sbso.rng.RNGManager(seed), ...
+        'FeasibilityAudit', sbso.constraints.FeasibilityAudit( ...
+            'Rule', 'point-estimate', ...
+            'Tolerance', 0, ...
+            'ConstraintNames', "linearConstraint"));
+end
+
+function c = localChangingConstraint(out)
+    if out.replicationIndex == 1
+        c = 0.1;
+    else
+        c = [0.1 0.2];
+    end
+end
