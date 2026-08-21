@@ -4,8 +4,8 @@ classdef ReplicationContext
     %   ReplicationContext is a lightweight value object that records the
     %   random-number and audit metadata associated with one simulator
     %   replication. It does not generate random numbers and does not execute
-    %   simulation code. Random-number generation belongs to RNGManager or
-    %   CRNManager; simulator execution belongs to the simulation module.
+    %   simulation code. Random-number generation belongs to RNGManager;
+    %   simulator execution belongs to the simulation module.
     %
     %   A context is passed to a simulator through:
     %

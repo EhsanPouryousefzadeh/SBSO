@@ -1,5 +1,5 @@
 function tests = testNoisyQuadraticRandomSearchValidation
-%TESTNOISYQUADRATICRANDOMSEARCHVALIDATION Integration tests for Batch 2.
+%TESTNOISYQUADRATICRANDOMSEARCHVALIDATION RandomSearch validation integration tests.
 
 tests = functiontests(localfunctions);
 end

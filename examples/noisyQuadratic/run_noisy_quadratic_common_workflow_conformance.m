@@ -518,9 +518,8 @@ end
 end
 
 function options = localCompletedSolverOptions(optimisation)
-% SolverResult.Options is authoritative when populated. The current
-% ArchiveBandSearch result leaves that struct empty, so its returned Solver
-% object is the completed-run configuration source for this in-memory gate.
+% Use SolverResult.Options when populated. If it is empty, use the returned
+% Solver object's Options as the completed-run configuration.
 options = optimisation.solverResult.Options;
 
 if isempty(fieldnames(options))

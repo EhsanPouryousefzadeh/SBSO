@@ -8,8 +8,8 @@ classdef RandomSearch < sbso.core.Solver
     %   computational effort using sbso.budget.BudgetController, and returns
     %   an sbso.core.SolverResult.
     %
-    %   This solver is intentionally simple. It is intended to verify the
-    %   full simulation-optimisation workflow:
+    %   This intentionally simple solver provides a transparent baseline for
+    %   the full simulation-optimisation workflow:
     %
     %       decision space -> evaluation oracle -> archive -> budget
     %       accounting -> incumbent selection -> solver result

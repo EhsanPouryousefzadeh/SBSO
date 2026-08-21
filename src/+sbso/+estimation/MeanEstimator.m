@@ -176,10 +176,10 @@ classdef MeanEstimator < sbso.estimation.Estimator
         function q = studentTQuantile(~, probability, degreesFreedom)
             %STUDENTTQUANTILE Compute a Student-t quantile.
             %
-            %   Uses MATLAB's tinv when available. If tinv is unavailable,
-            %   falls back to a normal approximation. The fallback is less
-            %   accurate for small replication counts and is recorded only as
-            %   a practical first-release safeguard.
+            %   Uses MATLAB's tinv when available. Otherwise, it uses a
+            %   normal-quantile approximation, which can understate the
+            %   Student-t half-width for finite replication counts and becomes
+            %   more accurate as the replication count increases.
 
             if exist('tinv', 'file') == 2 || exist('tinv', 'file') == 6
                 q = tinv(probability, degreesFreedom);

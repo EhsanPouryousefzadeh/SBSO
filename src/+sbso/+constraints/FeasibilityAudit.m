@@ -7,7 +7,7 @@ classdef FeasibilityAudit
     %
     %       g_j(x) <= tolerance_j.
     %
-    %   The audit supports two first-release rules:
+    %   The audit supports two rules:
     %
     %   1. "point-estimate"
     %      Feasibility is assessed using estimated constraint values:

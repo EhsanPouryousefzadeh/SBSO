@@ -1,6 +1,6 @@
 function outputs = run_noisy_quadratic_archive_band_search_validation(varargin)
 %RUN_NOISY_QUADRATIC_ARCHIVE_BAND_SEARCH_VALIDATION Validate ArchiveBandSearch.
-%   ArchiveBandSearch optimisation occurs first and remains the frozen
+%   ArchiveBandSearch optimisation occurs first and is used as the
 %   archive-guided heuristic baseline. Validation is a separate
 %   post-optimisation re-evaluation; optimisation-time estimates are search
 %   information and are not validation-time estimates.

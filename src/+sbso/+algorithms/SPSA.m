@@ -14,7 +14,7 @@ classdef SPSA < sbso.core.Solver
     %   budget accounting, an unevaluated final-iterate recommendation, and
     %   separate validation outside the optimisation run.
     %
-    %   This first reference solver is bounded-continuous,
+    %   This reference solver is bounded-continuous,
     %   minimisation-only, unconstrained, fixed-replication, finite-budget,
     %   and locally oriented. It is not second-order, one-measurement,
     %   adaptive, archive-guided, CRN-based, uncertainty-aware, or a global

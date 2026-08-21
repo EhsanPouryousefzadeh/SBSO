@@ -30,7 +30,7 @@ classdef FunctionSimulator < sbso.simulation.Simulator
         %FUNCTIONHANDLE User-provided simulator function handle.
         FunctionHandle
 
-        %NAME Human-readable simulator name.
+        %NAME Simulator name.
         Name
 
         %METADATA User-provided simulator metadata.
@@ -53,7 +53,7 @@ classdef FunctionSimulator < sbso.simulation.Simulator
             %       output = simfun(x, context).
             %
             %   Name : char or string, optional
-            %       Human-readable simulator name. Defaults to func2str of
+            %       Simulator name. Defaults to func2str of
             %       the function handle.
             %
             %   Metadata : struct, optional

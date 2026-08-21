@@ -1,6 +1,6 @@
 function setupPath()
 %SETUPPATH Add the SBSO toolbox source folder to the MATLAB path.
-%   Run this function from anywhere inside the repository.
+
 
     repoRoot = fileparts(fileparts(mfilename('fullpath')));
     srcPath = fullfile(repoRoot, 'src');

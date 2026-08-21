@@ -1,7 +1,7 @@
 function outputs = run_noisy_quadratic_spsa(varargin)
 %RUN_NOISY_QUADRATIC_SPSA Run the noisyQuadratic SPSA workflow.
-%   SPSA is the committed first-order two-sided stochastic-approximation
-%   reference solver. This workflow is optimisation-time only, and the
+%   SPSA is a first-order two-sided stochastic-approximation reference solver.
+%   This workflow is optimisation-time only, and the
 %   noisyQuadratic objective observations are Monte Carlo/noisy simulation
 %   observations.
 %
@@ -11,7 +11,7 @@ function outputs = run_noisy_quadratic_spsa(varargin)
 %   unavailable and reported as NaN.
 %
 %   Final performance reporting requires a separate post-optimisation
-%   validation stage, which is not part of Batch S2. This workflow makes no
+%   validation stage, which is outside this workflow. This workflow makes no
 %   convergence, global-optimality, optimum-recovery, or superiority claim.
 %   The selected gains and replication count are example configuration
 %   values, not claimed optimal tuning.

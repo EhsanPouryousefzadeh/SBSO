@@ -1,5 +1,5 @@
 function tests = testNoisyQuadraticGaussianProcessBOSmoke
-%TESTNOISYQUADRATICGAUSSIANPROCESSBOSMOKE Batch G2 integration tests.
+%TESTNOISYQUADRATICGAUSSIANPROCESSBOSMOKE GaussianProcessBO integration smoke tests.
 
 tests = functiontests(localfunctions);
 end

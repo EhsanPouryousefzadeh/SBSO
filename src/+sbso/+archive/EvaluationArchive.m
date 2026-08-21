@@ -12,7 +12,7 @@ classdef EvaluationArchive < handle
     %   - The archive does not generate candidate decisions.
     %   - The archive does not decide the next point to evaluate.
     %   - The archive only pools batches through ArchiveRecord.
-    %   - Incompatible batches are rejected in the first release.
+    %   - Incompatible batches are rejected.
     %
     %   Example:
     %
@@ -100,7 +100,7 @@ classdef EvaluationArchive < handle
             %
             %   If the decision point is new, a new ArchiveRecord is created.
             %   If the decision point already exists, the batch is delegated
-            %   to ArchiveRecord.addBatch. In the first release, incompatible
+            %   to ArchiveRecord.addBatch. Incompatible
             %   batches are rejected.
 
             batch = obj.toEvaluationBatch(evaluationInput);

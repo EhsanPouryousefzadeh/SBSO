@@ -1,6 +1,6 @@
 function tests = ...
         testNoisyQuadraticUncertaintyAwareLipschitzBandSearchSmoke
-%TESTNOISYQUADRATICUNCERTAINTYAWARELIPSCHITZBANDSEARCHSMOKE U2 tests.
+%TESTNOISYQUADRATICUNCERTAINTYAWARELIPSCHITZBANDSEARCHSMOKE noisyQuadratic UALBS smoke integration tests.
 
 tests = functiontests(localfunctions);
 end

@@ -482,7 +482,7 @@ classdef ArchiveBandSearch < sbso.core.Solver
         function numReplications = replicationsForCandidate(obj, archive, x, budget)
             
 
-            % First-release policy: allocate only full optimisation-time
+            % Policy: allocate only full optimisation-time
             % evaluation batches. Partial terminal batches are deliberately
             % not allocated because they would change the statistical
             % interpretation of per-batch estimates and trace diagnostics.

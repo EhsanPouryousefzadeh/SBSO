@@ -114,9 +114,8 @@ classdef BoxSpace < sbso.space.DecisionSpace
             %   X = sample(space, n, stream)
             %   X = sample(space, n, seed)
             %
-            %   The third argument may be omitted, a RandStream object, or a
-            %   scalar numeric seed. Future RNGManager integration can extend
-            %   this method without changing the public interface.
+            %   The third argument may be omitted or supplied as a RandStream
+            %   object or scalar numeric seed.
 
             if nargin < 3
                 rngInput = [];

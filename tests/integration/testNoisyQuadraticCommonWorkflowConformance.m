@@ -1,5 +1,5 @@
 function tests = testNoisyQuadraticCommonWorkflowConformance
-%TESTNOISYQUADRATICCOMMONWORKFLOWCONFORMANCE Gate B1-A integration tests.
+%TESTNOISYQUADRATICCOMMONWORKFLOWCONFORMANCE Common-workflow conformance integration tests.
 
 tests = functiontests(localfunctions);
 end

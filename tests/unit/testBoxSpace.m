@@ -1,4 +1,3 @@
-% tests/unit/testBoxSpace.m
 
 function tests = testBoxSpace
     tests = functiontests(localfunctions);

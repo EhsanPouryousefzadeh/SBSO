@@ -1,5 +1,5 @@
 function outputs = run_noisy_quadratic_random_search(varargin)
-%RUN_NOISY_QUADRATIC_RANDOM_SEARCH Run the Batch 1 RandomSearch workflow.
+%RUN_NOISY_QUADRATIC_RANDOM_SEARCH Run the RandomSearch workflow.
 %   The returned incumbent and objective estimates are optimisation-time
 %   search outputs. They are not post-optimisation validated performance
 %   estimates.

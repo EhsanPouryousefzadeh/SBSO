@@ -1,15 +1,14 @@
 function exportInfo = ...
         export_noisy_quadratic_common_workflow_conformance( ...
         outputs, outputDirectory)
-%EXPORT_NOISY_QUADRATIC_COMMON_WORKFLOW_CONFORMANCE Persist B1 evidence.
+%EXPORT_NOISY_QUADRATIC_COMMON_WORKFLOW_CONFORMANCE Persist common-workflow conformance evidence.
 %   exportInfo = export_noisy_quadratic_common_workflow_conformance( ...
 %       outputs, outputDirectory)
 %
 %   Persist already-generated noisyQuadratic common-workflow conformance
 %   evidence. The authoritative representation is one MATLAB-native MAT
-%   bundle containing only tables and plain MATLAB data. Three CSV files are
-%   human-readable reporting projections and are not the lossless evidence
-%   format.
+%   bundle containing only tables and plain MATLAB data. CSV files provide
+%   reporting views; the MAT file is the lossless evidence format.
 %
 %   This function does not run optimisation, simulation, or validation. It
 %   does not reconstruct live SBSO objects and does not provide a general

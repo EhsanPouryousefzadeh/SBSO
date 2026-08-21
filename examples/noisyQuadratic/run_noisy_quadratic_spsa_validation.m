@@ -1,7 +1,7 @@
 function outputs = run_noisy_quadratic_spsa_validation(varargin)
 %RUN_NOISY_QUADRATIC_SPSA_VALIDATION Validate the final SPSA iterate.
 %   SPSA optimisation is completed first through run_noisy_quadratic_spsa.
-%   The final SPSA iterate is the frozen provisional recommendation, and it
+%   The final SPSA iterate is the fixed provisional recommendation, and it
 %   has not been evaluated directly at optimisation time. Validation
 %   therefore provides a separate validation-time Monte Carlo estimate for
 %   that final iterate.
@@ -18,7 +18,7 @@ function outputs = run_noisy_quadratic_spsa_validation(varargin)
 %   into optimisation-time fields.
 %
 %   SPSA archive perturbation points are not screened or ranked for validation
-%   in this first workflow. No archive-top-k mode is provided. The workflow
+%   in this workflow. No archive-top-k mode is provided. The workflow
 %   makes no convergence, global-optimality, optimum-recovery, superiority,
 %   exact-unbiasedness, or exact statistical-guarantee claim.
 

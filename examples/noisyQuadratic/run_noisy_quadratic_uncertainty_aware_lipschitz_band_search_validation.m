@@ -4,7 +4,7 @@ function outputs = ...
 %   UALBS optimisation is completed first through
 %   run_noisy_quadratic_uncertainty_aware_lipschitz_band_search. Its
 %   optimisation-time estimates are search information, and its incumbent
-%   is frozen as the single provisional recommendation.
+%   is fixed as the single provisional recommendation.
 %
 %   Post-optimisation validation is separate from search. It uses a newly
 %   constructed noisyQuadratic Problem with a separately configured

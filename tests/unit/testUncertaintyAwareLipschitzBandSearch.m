@@ -1,5 +1,5 @@
 classdef testUncertaintyAwareLipschitzBandSearch < matlab.unittest.TestCase
-    %TESTUNCERTAINTYAWARELIPSCHITZBANDSEARCH Gate-U1 unit tests for UALBS.
+    %TESTUNCERTAINTYAWARELIPSCHITZBANDSEARCH Unit tests for UALBS.
 
     methods (Test)
         function testConstructorDefaultsAndFrozenIdentity(testCase)

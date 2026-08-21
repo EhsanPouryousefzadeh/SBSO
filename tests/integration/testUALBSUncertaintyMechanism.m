@@ -253,7 +253,7 @@ verifyLessThan(testCase, ...
 % A reduction in the selected record's pooled standard error is not
 % required to change the acquisition value at that same decision because
 % another archive interval may remain active in the lower or upper
-% envelope. U4 therefore does not impose a monotonic or mandatory
+% envelope. Therefore, this test does not impose a monotonic or mandatory
 % post-re-evaluation acquisition-change condition.
 
 equalPrecision = preEvaluation;

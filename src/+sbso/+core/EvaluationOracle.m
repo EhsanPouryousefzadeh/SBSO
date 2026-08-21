@@ -11,7 +11,7 @@ classdef EvaluationOracle < handle
     %       feasibility auditing,
     %       evaluation-result construction.
     %
-    %   It is the only first-release component that should coordinate calls
+    %   It is the only component that should coordinate calls
     %   to the simulator and statistical estimators. Optimisation algorithms
     %   should call the oracle, not the user simulator directly.
     %

@@ -1,5 +1,5 @@
 function tests = testNoisyQuadraticArchiveBandSearchValidation
-%TESTNOISYQUADRATICARCHIVEBANDSEARCHVALIDATION Batch P2 integration tests.
+%TESTNOISYQUADRATICARCHIVEBANDSEARCHVALIDATION ArchiveBandSearch validation integration tests.
 
 tests = functiontests(localfunctions);
 end
@@ -310,7 +310,7 @@ source = regexprep(source, '\s+', ' ');
 
 requiredText = [
     "ArchiveBandSearch optimisation occurs first"
-    "frozen archive-guided heuristic baseline"
+    "is used as the archive-guided heuristic baseline"
     "Validation is a separate post-optimisation re-evaluation"
     "optimisation-time estimates are search information and are not validation-time estimates"
     "CandidateSource may be ""incumbent"" or ""archive-top-k"""

@@ -1,5 +1,5 @@
 classdef testSPSA < matlab.mock.TestCase
-    %TESTSPSA Unit tests for the frozen first-order two-sided SPSA solver.
+    %TESTSPSA Unit tests for the first-order two-sided SPSA solver.
 
     methods (Test)
         function testConstructorAndCanonicalOptions(testCase)

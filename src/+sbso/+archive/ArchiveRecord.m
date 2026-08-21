@@ -562,9 +562,10 @@ classdef ArchiveRecord
             if exist('tinv', 'file') == 2
                 tValue = tinv(probability, degreesOfFreedom);
             else
-                % Fallback to normal quantile if Statistics and Machine
-                % Learning Toolbox is unavailable. This is approximate and
-                % intentionally conservative only for large degrees of freedom.
+                % If Statistics and Machine Learning Toolbox is unavailable,
+                % use a normal-quantile approximation. For finite degrees of
+                % freedom this can understate the Student-t half-width; the
+                % discrepancy decreases as the degrees of freedom increase.
                 tValue = sqrt(2) .* erfinv(2 .* probability - 1);
             end
         end

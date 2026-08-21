@@ -1,5 +1,5 @@
 function outputs = run_noisy_quadratic_random_search_validation(varargin)
-%RUN_NOISY_QUADRATIC_RANDOM_SEARCH_VALIDATION Validate Batch 1 RandomSearch.
+%RUN_NOISY_QUADRATIC_RANDOM_SEARCH_VALIDATION Validate the RandomSearch workflow.
 %   This workflow runs RandomSearch optimisation first, then performs a
 %   separate post-optimisation validation re-evaluation. Optimisation-time
 %   estimates are search outputs and are not validation estimates.

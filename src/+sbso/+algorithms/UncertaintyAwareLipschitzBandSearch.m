@@ -23,7 +23,7 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
     %   All evaluations pass through sbso.core.EvaluationOracle, and results
     %   are stored in sbso.archive.EvaluationArchive and sbso.core.SolverResult.
     %
-    %   First-release scope is restricted to unconstrained scalar-objective
+    %   Scope is restricted to unconstrained scalar-objective
     %   minimisation over sbso.space.BoxSpace with fixed batches containing at
     %   least two Monte Carlo replications.
 

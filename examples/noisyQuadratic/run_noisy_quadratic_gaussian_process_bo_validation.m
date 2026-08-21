@@ -2,7 +2,7 @@ function outputs = run_noisy_quadratic_gaussian_process_bo_validation(varargin)
 %RUN_NOISY_QUADRATIC_GAUSSIAN_PROCESS_BO_VALIDATION Validate the GPBO incumbent.
 %   GaussianProcessBO optimisation is completed first through
 %   run_noisy_quadratic_gaussian_process_bo. The backend-selected visited
-%   incumbent is then frozen as the single provisional recommendation.
+%   incumbent is then fixed as the single provisional recommendation.
 %
 %   Validation uses a separately constructed noisyQuadratic Problem with a
 %   separately configured ValidationGlobalSeed. It occurs only after the

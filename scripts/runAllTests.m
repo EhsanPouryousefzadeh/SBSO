@@ -1,6 +1,6 @@
 function results = runAllTests()
 %RUNALLTESTS Run all SBSO unit and integration tests.
-%   The tests are expected to use MATLAB's unit-testing framework.
+
 
     repoRoot = fileparts(fileparts(mfilename('fullpath')));
     srcPath = fullfile(repoRoot, 'src');

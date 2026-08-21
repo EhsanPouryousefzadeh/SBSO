@@ -1,5 +1,5 @@
 function tests = testNoisyQuadraticArchiveBandSearchSmoke
-%TESTNOISYQUADRATICARCHIVEBANDSEARCHSMOKE Batch P1 integration smoke tests.
+%TESTNOISYQUADRATICARCHIVEBANDSEARCHSMOKE ArchiveBandSearch integration smoke tests.
 
 tests = functiontests(localfunctions);
 end

@@ -6,8 +6,8 @@ classdef EstimationResult
     %   it does not run simulations, update archives, interpret feasibility,
     %   or perform optimisation.
     %
-    %   The first-release result object is designed for sample-mean
-    %   estimation but remains generic enough to support later estimators.
+    %   The result object is designed for sample-mean estimation but can also
+    %   represent outputs from other estimators.
     %
     %   Core fields:
     %

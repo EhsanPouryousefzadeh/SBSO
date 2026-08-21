@@ -1,5 +1,5 @@
 function tests = testNoisyQuadraticRandomSearchSmoke
-%TESTNOISYQUADRATICRANDOMSEARCHSMOKE Integration smoke tests for Batch 1.
+%TESTNOISYQUADRATICRANDOMSEARCHSMOKE RandomSearch integration smoke tests.
 
 tests = functiontests(localfunctions);
 end
