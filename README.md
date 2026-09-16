@@ -35,6 +35,23 @@ The current public release includes:
 
 Solver capabilities are heterogeneous; objective direction, constraint support, RNG requirements, and other restrictions are solver-specific. `GaussianProcessBO` wraps MathWorks `bayesopt` and requires Statistics and Machine Learning Toolbox.
 
+The public decision-space implementations are:
+
+- `BoxSpace` for bounded continuous decisions.
+- `IntegerBoxSpace` for bounded integer decisions, including fixed singleton coordinates.
+
+Verified solver/decision-space capabilities are:
+
+| Solver | Verified decision spaces and scope |
+| --- | --- |
+| `RandomSearch` | `BoxSpace` and `IntegerBoxSpace` |
+| `ArchiveBandSearch` | Existing `BoxSpace` scope; `IntegerBoxSpace` compatibility is not claimed |
+| `SPSA` | `BoxSpace` only |
+| `GaussianProcessBO` | `BoxSpace` only |
+| `UncertaintyAwareLipschitzBandSearch` | `BoxSpace` and `IntegerBoxSpace` for its existing unconstrained scalar-objective minimisation scope |
+
+Integer decision support does not broaden solver constraint handling. In particular, `UncertaintyAwareLipschitzBandSearch` continues to reject constrained problems and uses fixed complete Monte Carlo evaluation batches.
+
 ## Installation
 
 Clone or download the repository, start MATLAB in the repository root, and run:
@@ -103,7 +120,7 @@ The external study evidence package is not required to install or use SBSO.
 
 ## Scope and interpretation
 
-The current public release provides scalar-objective stochastic simulation optimisation with completed bounded-continuous decision-space support through `BoxSpace`. It includes function-based stochastic simulators, sample-mean estimation, explicit evaluation archives and simulation-budget accounting, the five solvers listed above, and separate post-optimisation validation. Constraint handling and other capabilities are solver-specific.
+The current public release provides scalar-objective stochastic simulation optimisation with bounded continuous decision support through `BoxSpace` and bounded integer decision support through `IntegerBoxSpace`. It includes function-based stochastic simulators, sample-mean estimation, explicit evaluation archives and simulation-budget accounting, the five solvers listed above, and separate post-optimisation validation. Decision-space compatibility, constraint handling, and other capabilities are solver-specific as listed above.
 
 Simulation-based estimates remain subject to Monte Carlo uncertainty. SBSO does not claim deterministic global optimality, exact convergence, certified deterministic Lipschitz bounds, or universal solver superiority. Archive-based Lipschitz quantities and band scores used by the archive-search methods are heuristic acquisition quantities under Monte Carlo noise, not certified bounds or confidence statements.
 

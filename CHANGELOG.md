@@ -15,11 +15,13 @@ All notable public changes to the SBSO MATLAB Toolbox are documented in this fil
 - Separate post-optimisation validation through `ValidationProtocol` and `ValidationResult`.
 - Reproducible RNG and replication-context handling.
 - Continuous bounded decision-space support through `BoxSpace`.
+- Bounded integer decision-space support through `IntegerBoxSpace`, including singleton coordinates, exact lattice identity, uniform inclusive sampling, and normalized encoding.
 - `RandomSearch`.
 - `ArchiveBandSearch`.
 - `SPSA`.
 - `GaussianProcessBO`.
 - `UncertaintyAwareLipschitzBandSearch`.
+- Verified `IntegerBoxSpace` compatibility for `RandomSearch` and for `UncertaintyAwareLipschitzBandSearch` within its existing unconstrained scalar-objective minimisation scope.
 - Solver-specific noisy-quadratic optimisation and validation examples.
 - Common five-solver workflow-conformance example.
 - Focused ABS--UALBS study definitions and read-only evidence aggregation/reconstruction workflow.

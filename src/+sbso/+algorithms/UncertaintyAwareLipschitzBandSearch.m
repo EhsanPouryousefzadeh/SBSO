@@ -23,9 +23,11 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
     %   All evaluations pass through sbso.core.EvaluationOracle, and results
     %   are stored in sbso.archive.EvaluationArchive and sbso.core.SolverResult.
     %
-    %   Scope is restricted to unconstrained scalar-objective
-    %   minimisation over sbso.space.BoxSpace with fixed batches containing at
-    %   least two Monte Carlo replications.
+    %   Scope is restricted to unconstrained scalar-objective minimisation
+    %   over sbso.space.BoxSpace or sbso.space.IntegerBoxSpace with fixed
+    %   batches containing at least two Monte Carlo replications. Integer
+    %   lattice identity is exact; DuplicateTolerance applies to continuous
+    %   BoxSpace comparisons.
 
     properties (SetAccess = private)
         NumCandidates
@@ -141,7 +143,7 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
 
                 wasReevaluation = archive.contains(x);
                 numReplications = obj.replicationsForCandidate( ...
-                    archive, x, budget);
+                    archive, x, budget, problem.DecisionSpace);
 
                 if numReplications < obj.NumReplicationsPerCandidate || ...
                         ~budget.canEvaluate(numReplications)
@@ -214,23 +216,29 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
 
     methods (Access = private)
         function validateSupportedProblem(~, problem)
-            if ~isa(problem.DecisionSpace, 'sbso.space.BoxSpace')
+            isBoxSpace = isa( ...
+                problem.DecisionSpace, 'sbso.space.BoxSpace');
+            isIntegerBoxSpace = isa( ...
+                problem.DecisionSpace, 'sbso.space.IntegerBoxSpace');
+
+            if ~(isBoxSpace || isIntegerBoxSpace)
                 error( ...
                     'SBSO:UncertaintyAwareLipschitzBandSearch:UnsupportedDecisionSpace', ...
-                    'UALBS U1 supports only sbso.space.BoxSpace.');
+                    ['UALBS supports only sbso.space.BoxSpace and ', ...
+                     'sbso.space.IntegerBoxSpace.']);
             end
 
             sense = lower(string(problem.ObjectiveSense));
             if sense ~= "minimize"
                 error( ...
                     'SBSO:UncertaintyAwareLipschitzBandSearch:UnsupportedObjectiveSense', ...
-                    'UALBS U1 supports minimisation only.');
+                    'UALBS supports minimisation only.');
             end
 
             if problem.hasConstraints()
                 error( ...
                     'SBSO:UncertaintyAwareLipschitzBandSearch:UnsupportedConstraints', ...
-                    'UALBS U1 supports unconstrained problems only.');
+                    'UALBS supports unconstrained problems only.');
             end
         end
 
@@ -252,7 +260,7 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
                     isfinite(estimate))
                 error( ...
                     'SBSO:UncertaintyAwareLipschitzBandSearch:InvalidObjectiveEstimate', ...
-                    'UALBS U1 requires a finite scalar objective estimate.');
+                    'UALBS requires a finite scalar objective estimate.');
             end
 
             if ~(isnumeric(standardError) && isscalar(standardError) && ...
@@ -400,7 +408,7 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
                 x = obj.projectDecision(space, x);
 
                 if ~obj.isCandidateEligible(space, archive, x) || ...
-                        obj.candidateSetContains(candidateSet, x)
+                        obj.candidateSetContains(candidateSet, x, space)
                     continue;
                 end
 
@@ -422,12 +430,22 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
             progress = obj.localSearchProgress(iteration);
             bandWidth = obj.bandFraction(progress) .* ...
                 (space.UpperBound - space.LowerBound);
-            perturbation = (2 .* rand(stream, size(center)) - 1) .* ...
-                bandWidth;
+            if isa(space, 'sbso.space.IntegerBoxSpace')
+                localLower = max( ...
+                    space.LowerBound, ceil(center - bandWidth));
+                localUpper = min( ...
+                    space.UpperBound, floor(center + bandWidth));
+                localSpace = sbso.space.IntegerBoxSpace( ...
+                    localLower, localUpper);
+                x = localSpace.sample(1, stream);
+            else
+                perturbation = (2 .* rand(stream, size(center)) - 1) .* ...
+                    bandWidth;
 
-            x = center + perturbation;
-            x = min(max(x, space.LowerBound), space.UpperBound);
-            x = obj.projectDecision(space, x);
+                x = center + perturbation;
+                x = min(max(x, space.LowerBound), space.UpperBound);
+                x = obj.projectDecision(space, x);
+            end
         end
 
         function x = sampleEligibleDecision(obj, space, archive, stream)
@@ -455,7 +473,7 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
             end
         end
 
-        function tf = candidateSetContains(obj, candidateSet, x)
+        function tf = candidateSetContains(obj, candidateSet, x, space)
             tf = false;
 
             if isempty(candidateSet)
@@ -468,7 +486,7 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
             end
 
             for i = 1:size(candidateSet, 1)
-                if obj.sameDecision(candidateSet(i, :), x)
+                if obj.sameDecision(candidateSet(i, :), x, space)
                     tf = true;
                     return;
                 end
@@ -487,7 +505,7 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
                 return;
             end
 
-            isArchived = obj.archiveContains(archive, x);
+            isArchived = obj.archiveContains(archive, x, space);
             if ~obj.AllowReevaluation && isArchived
                 return;
             end
@@ -498,13 +516,13 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
             end
 
             currentReplications = ...
-                obj.currentReplicationsAtDecision(archive, x);
+                obj.currentReplicationsAtDecision(archive, x, space);
             tf = obj.MaxReplicationsPerPoint - currentReplications >= ...
                 obj.NumReplicationsPerCandidate;
         end
 
         function numReplications = replicationsForCandidate( ...
-                obj, archive, x, budget)
+                obj, archive, x, budget, space)
 
             batchSize = obj.NumReplicationsPerCandidate;
             remainingBudget = obj.effectiveReplicationBudget() - ...
@@ -517,7 +535,7 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
 
             if isfinite(obj.MaxReplicationsPerPoint)
                 currentReplications = ...
-                    obj.currentReplicationsAtDecision(archive, x);
+                    obj.currentReplicationsAtDecision(archive, x, space);
                 if obj.MaxReplicationsPerPoint - currentReplications < ...
                         batchSize
                     numReplications = 0;
@@ -682,14 +700,16 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
                         all(isfinite(x(:))))
                     error( ...
                         'SBSO:UncertaintyAwareLipschitzBandSearch:InvalidArchiveDecision', ...
-                        'Each archive decision must be finite and match the BoxSpace dimension.');
+                        ['Each archive decision must be finite and match ', ...
+                         'the decision-space dimension.']);
                 end
 
                 x = reshape(double(x), 1, []);
                 if ~space.contains(x)
                     error( ...
                         'SBSO:UncertaintyAwareLipschitzBandSearch:InvalidArchiveDecision', ...
-                        'Each archive decision must belong to the configured BoxSpace.');
+                        ['Each archive decision must belong to the ', ...
+                         'configured decision space.']);
                 end
 
                 [estimate, standardError] = ...
@@ -797,11 +817,19 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
                     numel(x) ~= space.Dimension
                 error( ...
                     'SBSO:UncertaintyAwareLipschitzBandSearch:DecisionDimensionMismatch', ...
-                    'Decision vectors must match the BoxSpace dimension.');
+                    ['Decision vectors must match the ', ...
+                     'decision-space dimension.']);
             end
 
             scale = space.UpperBound - space.LowerBound;
-            scaledDifference = (X - x) ./ scale;
+            if isa(space, 'sbso.space.IntegerBoxSpace')
+                varying = scale > 0;
+                scaledDifference = zeros(size(X));
+                scaledDifference(:, varying) = ...
+                    (X(:, varying) - x(varying)) ./ scale(varying);
+            else
+                scaledDifference = (X - x) ./ scale;
+            end
             distances = sqrt(sum(scaledDifference.^2, 2));
         end
 
@@ -1012,7 +1040,7 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
             tf = archive.numRecords() == 0;
         end
 
-        function tf = archiveContains(obj, archive, x)
+        function tf = archiveContains(obj, archive, x, space)
             tf = archive.contains(x);
             if tf || archive.numRecords() == 0
                 return;
@@ -1020,14 +1048,14 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
 
             records = archive.records();
             for i = 1:numel(records)
-                if obj.sameDecision(records{i}.X, x)
+                if obj.sameDecision(records{i}.X, x, space)
                     tf = true;
                     return;
                 end
             end
         end
 
-        function n = currentReplicationsAtDecision(obj, archive, x)
+        function n = currentReplicationsAtDecision(obj, archive, x, space)
             n = 0;
 
             if archive.contains(x)
@@ -1037,19 +1065,24 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
 
             records = archive.records();
             for i = 1:numel(records)
-                if obj.sameDecision(records{i}.X, x)
+                if obj.sameDecision(records{i}.X, x, space)
                     n = double(records{i}.TotalReplications);
                     return;
                 end
             end
         end
 
-        function tf = sameDecision(obj, a, b)
+        function tf = sameDecision(obj, a, b, space)
             a = reshape(double(a), 1, []);
             b = reshape(double(b), 1, []);
 
             if numel(a) ~= numel(b)
                 tf = false;
+                return;
+            end
+
+            if isa(space, 'sbso.space.IntegerBoxSpace')
+                tf = all(a == b);
                 return;
             end
 
@@ -1059,9 +1092,14 @@ classdef UncertaintyAwareLipschitzBandSearch < sbso.core.Solver
         end
 
         function x = sampleDecision(~, space, stream)
-            x = space.LowerBound + rand(stream, size(space.LowerBound)) .* ...
-                (space.UpperBound - space.LowerBound);
-            x = space.project(x);
+            if isa(space, 'sbso.space.IntegerBoxSpace')
+                x = space.sample(1, stream);
+            else
+                x = space.LowerBound + ...
+                    rand(stream, size(space.LowerBound)) .* ...
+                    (space.UpperBound - space.LowerBound);
+                x = space.project(x);
+            end
         end
 
         function x = projectDecision(~, space, x)
