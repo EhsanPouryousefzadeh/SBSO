@@ -172,7 +172,8 @@ classdef ArchiveBandSearch < sbso.core.Solver
                 numReplications = obj.replicationsForCandidate( ...
                     archive, ...
                     x, ...
-                    budget);
+                    budget, ...
+                    problem.DecisionSpace);
 
                 if numReplications < obj.NumReplicationsPerCandidate || ...
                         ~budget.canEvaluate(numReplications)
@@ -360,7 +361,7 @@ classdef ArchiveBandSearch < sbso.core.Solver
                     continue;
                 end
 
-                if obj.candidateSetContains(candidateSet, x)
+                if obj.candidateSetContains(candidateSet, x, space)
                     continue;
                 end
 
@@ -387,11 +388,22 @@ classdef ArchiveBandSearch < sbso.core.Solver
             bandFraction = obj.bandFraction(progress);
 
             bandWidth = bandFraction .* (upperBound - lowerBound);
-            perturbation = (2 .* rand(stream, size(center)) - 1) .* bandWidth;
 
-            x = center + perturbation;
-            x = min(max(x, lowerBound), upperBound);
-            x = obj.projectDecision(space, x);
+            if isa(space, 'sbso.space.IntegerBoxSpace')
+                localLower = max( ...
+                    space.LowerBound, ceil(center - bandWidth));
+                localUpper = min( ...
+                    space.UpperBound, floor(center + bandWidth));
+                localSpace = sbso.space.IntegerBoxSpace( ...
+                    localLower, localUpper);
+                x = localSpace.sample(1, stream);
+            else
+                perturbation = (2 .* rand(stream, size(center)) - 1) .* bandWidth;
+
+                x = center + perturbation;
+                x = min(max(x, lowerBound), upperBound);
+                x = obj.projectDecision(space, x);
+            end
         end
 
         function x = sampleEligibleDecision(obj, space, archive, stream)
@@ -426,7 +438,7 @@ classdef ArchiveBandSearch < sbso.core.Solver
             candidateSet(end + 1, :) = x;
         end
 
-        function tf = candidateSetContains(obj, candidateSet, x)
+        function tf = candidateSetContains(obj, candidateSet, x, space)
             tf = false;
 
             if isempty(candidateSet)
@@ -440,7 +452,7 @@ classdef ArchiveBandSearch < sbso.core.Solver
             end
 
             for i = 1:size(candidateSet, 1)
-                if obj.sameDecision(candidateSet(i, :), x)
+                if obj.sameDecision(candidateSet(i, :), x, space)
                     tf = true;
                     return;
                 end
@@ -460,7 +472,7 @@ classdef ArchiveBandSearch < sbso.core.Solver
                 return;
             end
 
-            isArchived = obj.archiveContains(archive, x);
+            isArchived = obj.archiveContains(archive, x, space);
 
             if ~obj.AllowReevaluation && isArchived
                 return;
@@ -471,7 +483,8 @@ classdef ArchiveBandSearch < sbso.core.Solver
                 return;
             end
 
-            currentReplications = obj.currentReplicationsAtDecision(archive, x);
+            currentReplications = obj.currentReplicationsAtDecision( ...
+                archive, x, space);
             remainingAtPoint = obj.MaxReplicationsPerPoint - currentReplications;
 
             if remainingAtPoint >= obj.NumReplicationsPerCandidate
@@ -479,7 +492,8 @@ classdef ArchiveBandSearch < sbso.core.Solver
             end
         end
 
-        function numReplications = replicationsForCandidate(obj, archive, x, budget)
+        function numReplications = replicationsForCandidate( ...
+                obj, archive, x, budget, space)
             
 
             % Policy: allocate only full optimisation-time
@@ -497,7 +511,8 @@ classdef ArchiveBandSearch < sbso.core.Solver
             end
 
             if isfinite(obj.MaxReplicationsPerPoint)
-                currentReplications = obj.currentReplicationsAtDecision(archive, x);
+                currentReplications = obj.currentReplicationsAtDecision( ...
+                    archive, x, space);
                 remainingAtPoint = obj.MaxReplicationsPerPoint - currentReplications;
 
                 if remainingAtPoint < batchSize
@@ -987,7 +1002,7 @@ classdef ArchiveBandSearch < sbso.core.Solver
             end
         end
 
-        function tf = archiveContains(obj, archive, x)
+        function tf = archiveContains(obj, archive, x, space)
             
             tf = false;
 
@@ -1016,15 +1031,32 @@ classdef ArchiveBandSearch < sbso.core.Solver
                     continue;
                 end
 
-                if obj.sameDecision(xi, x)
+                if obj.sameDecision(xi, x, space)
                     tf = true;
                     return;
                 end
             end
         end
 
-        function n = currentReplicationsAtDecision(obj, archive, x)
+        function n = currentReplicationsAtDecision(obj, archive, x, space)
             n = 0;
+
+            try
+                if ismethod(archive, 'contains') && archive.contains(x)
+                    record = archive.getRecord(x);
+
+                    if isprop(record, 'TotalReplications')
+                        value = record.TotalReplications;
+
+                        if isnumeric(value) && isfinite(value)
+                            n = double(value);
+                        end
+                    end
+
+                    return;
+                end
+            catch
+            end
 
             try
                 T = archive.toTable();
@@ -1047,7 +1079,7 @@ classdef ArchiveBandSearch < sbso.core.Solver
                     continue;
                 end
 
-                if obj.sameDecision(xi, x)
+                if obj.sameDecision(xi, x, space)
                     value = T.TotalReplications(i);
 
                     if isnumeric(value) && isfinite(value)
@@ -1059,12 +1091,17 @@ classdef ArchiveBandSearch < sbso.core.Solver
             end
         end
 
-        function tf = sameDecision(obj, a, b)
+        function tf = sameDecision(obj, a, b, space)
             a = reshape(double(a), 1, []);
             b = reshape(double(b), 1, []);
 
             if numel(a) ~= numel(b)
                 tf = false;
+                return;
+            end
+
+            if isa(space, 'sbso.space.IntegerBoxSpace')
+                tf = all(a == b);
                 return;
             end
 
@@ -1091,6 +1128,11 @@ classdef ArchiveBandSearch < sbso.core.Solver
         end
 
         function x = sampleDecision(obj, space, stream)
+            if isa(space, 'sbso.space.IntegerBoxSpace')
+                x = space.sample(1, stream);
+                return;
+            end
+
             [hasBounds, lowerBound, upperBound] = obj.tryGetBounds(space);
 
             if hasBounds

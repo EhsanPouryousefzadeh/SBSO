@@ -21,7 +21,8 @@ All notable public changes to the SBSO MATLAB Toolbox are documented in this fil
 - `SPSA`.
 - `GaussianProcessBO`.
 - `UncertaintyAwareLipschitzBandSearch`.
-- Verified `IntegerBoxSpace` compatibility for `RandomSearch` and for `UncertaintyAwareLipschitzBandSearch` within its existing unconstrained scalar-objective minimisation scope.
+- Verified `IntegerBoxSpace` compatibility for `RandomSearch` and `ArchiveBandSearch`; ArchiveBandSearch uses exact global and local lattice sampling and exact integer identity while retaining its existing constraint and feasibility semantics.
+- Verified `IntegerBoxSpace` compatibility for `UncertaintyAwareLipschitzBandSearch` within its existing unconstrained scalar-objective minimisation scope.
 - Solver-specific noisy-quadratic optimisation and validation examples.
 - Common five-solver workflow-conformance example.
 - Focused ABS--UALBS study definitions and read-only evidence aggregation/reconstruction workflow.

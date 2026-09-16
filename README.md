@@ -45,12 +45,14 @@ Verified solver/decision-space capabilities are:
 | Solver | Verified decision spaces and scope |
 | --- | --- |
 | `RandomSearch` | `BoxSpace` and `IntegerBoxSpace` |
-| `ArchiveBandSearch` | Existing `BoxSpace` scope; `IntegerBoxSpace` compatibility is not claimed |
+| `ArchiveBandSearch` | `BoxSpace` and `IntegerBoxSpace`, including its existing stochastic-constraint and feasibility path |
 | `SPSA` | `BoxSpace` only |
 | `GaussianProcessBO` | `BoxSpace` only |
 | `UncertaintyAwareLipschitzBandSearch` | `BoxSpace` and `IntegerBoxSpace` for its existing unconstrained scalar-objective minimisation scope |
 
-Integer decision support does not broaden solver constraint handling. In particular, `UncertaintyAwareLipschitzBandSearch` continues to reject constrained problems and uses fixed complete Monte Carlo evaluation batches.
+For `IntegerBoxSpace`, `ArchiveBandSearch` uses exact uniform lattice sampling for global proposals, exact uniform lattice sampling over the intersected local integer box, and exact lattice identity. Its `no-eligible-candidate` status means that no eligible candidate was generated within the configured attempts; it is not a certificate of exhaustive lattice search.
+
+Integer decision support does not create new solver constraint capabilities. `ArchiveBandSearch` reuses its existing stochastic-constraint and feasibility path unchanged for integer decisions. `UncertaintyAwareLipschitzBandSearch` continues to reject constrained problems and uses fixed complete Monte Carlo evaluation batches.
 
 ## Installation
 
