@@ -35,6 +35,32 @@ function testMatrixEstimate(testCase)
     verifyEqual(testCase, result.NumReplications, 4);
 end
 
+function testKnownStudentTConfidenceSummary(testCase)
+    assumeTrue(testCase, ...
+        exist('tinv', 'file') == 2 || exist('tinv', 'file') == 6, ...
+        'Student-t quantile support is required for this test.');
+    estimator = sbso.estimation.MeanEstimator('ConfidenceLevel', 0.50);
+
+    result = estimator.estimate([1; 3]);
+
+    expectedMean = 2;
+    expectedSampleVariance = 2;
+    expectedStandardError = 1;
+    expectedStudentTQuantile = 1;
+    expectedHalfWidth = expectedStudentTQuantile * expectedStandardError;
+
+    verifyEqual(testCase, result.Estimate, expectedMean, 'AbsTol', 1e-12);
+    verifyEqual(testCase, result.Variance, ...
+        expectedSampleVariance, 'AbsTol', 1e-12);
+    verifyEqual(testCase, result.StandardError, ...
+        expectedStandardError, 'AbsTol', 1e-12);
+    verifyEqual(testCase, result.HalfWidth, ...
+        expectedHalfWidth, 'AbsTol', 1e-12);
+    verifyEqual(testCase, ...
+        result.EstimatorMetadata.quantile, ...
+        expectedStudentTQuantile, 'AbsTol', 1e-12);
+end
+
 function testSingleReplication(testCase)
     estimator = sbso.estimation.MeanEstimator();
 
@@ -83,6 +109,31 @@ function testNonFiniteObservations(testCase)
     verifyError(testCase, ...
         @() estimator.estimate([1; NaN]), ...
         'SBSO:MeanEstimator:NonFiniteObservations');
+end
+
+function testInfiniteObservations(testCase)
+    estimator = sbso.estimation.MeanEstimator();
+
+    verifyError(testCase, ...
+        @() estimator.estimate([1; Inf]), ...
+        'SBSO:MeanEstimator:NonFiniteObservations');
+end
+
+function testComplexObservations(testCase)
+    estimator = sbso.estimation.MeanEstimator();
+
+    verifyError(testCase, ...
+        @() estimator.estimate([1 + 1i; 2]), ...
+        'SBSO:MeanEstimator:InvalidObservations');
+end
+
+function testThreeDimensionalObservations(testCase)
+    estimator = sbso.estimation.MeanEstimator();
+    observations = reshape(1:8, [2 2 2]);
+
+    verifyError(testCase, ...
+        @() estimator.estimate(observations), ...
+        'SBSO:MeanEstimator:InvalidObservationShape');
 end
 
 function testInvalidConfidenceLevel(testCase)

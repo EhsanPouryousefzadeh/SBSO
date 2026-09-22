@@ -58,6 +58,54 @@ function testSampleReproducibilityWithSeed(testCase)
     verifyEqual(testCase, X1, X2);
 end
 
+function testSampleZeroRows(testCase)
+    space = sbso.space.BoxSpace([0 0], [1 2]);
+
+    X = space.sample(0, 0);
+
+    verifySize(testCase, X, [0 2]);
+end
+
+function testSamplingSeedBoundaries(testCase)
+    space = sbso.space.BoxSpace([0 0], [1 2]);
+
+    lowerSeedSample = space.sample(2, 0);
+    upperSeedSample = space.sample(2, 2^32 - 1);
+
+    verifySize(testCase, lowerSeedSample, [2 2]);
+    verifySize(testCase, upperSeedSample, [2 2]);
+    verifyTrue(testCase, all(lowerSeedSample(:, 1) >= 0 & ...
+        lowerSeedSample(:, 1) <= 1));
+    verifyTrue(testCase, all(upperSeedSample(:, 2) >= 0 & ...
+        upperSeedSample(:, 2) <= 2));
+end
+
+function testSampleReproducibilityWithRandStream(testCase)
+    space = sbso.space.BoxSpace([0 0], [1 2]);
+    firstStream = RandStream('mt19937ar', 'Seed', 123);
+    secondStream = RandStream('mt19937ar', 'Seed', 123);
+
+    X1 = space.sample(5, firstStream);
+    X2 = space.sample(5, secondStream);
+
+    verifyEqual(testCase, X1, X2);
+end
+
+function testExplicitSamplingRNGDoesNotMutateGlobalState(testCase)
+    originalState = rng();
+    cleanup = onCleanup(@() rng(originalState)); %#ok<NASGU>
+    rng(314159, 'twister');
+    stateBefore = rng();
+    space = sbso.space.BoxSpace([0 0], [1 2]);
+
+    space.sample(5, 123);
+    verifyEqual(testCase, rng(), stateBefore);
+
+    stream = RandStream('mt19937ar', 'Seed', 456);
+    space.sample(5, stream);
+    verifyEqual(testCase, rng(), stateBefore);
+end
+
 function testKey(testCase)
     space = sbso.space.BoxSpace([0 0], [1 2]);
 
@@ -68,6 +116,15 @@ function testKey(testCase)
     verifyTrue(testCase, startsWith(key1, 'BoxSpace:'));
 end
 
+function testDistinctDecisionsHaveDistinctKeys(testCase)
+    space = sbso.space.BoxSpace([0 0], [1 2]);
+
+    firstKey = space.key([0.5 1.0]);
+    secondKey = space.key([0.5 1.5]);
+
+    verifyNotEqual(testCase, firstKey, secondKey);
+end
+
 function testInvalidBounds(testCase)
     verifyError(testCase, ...
         @() sbso.space.BoxSpace([0 0], [1]), ...
@@ -76,6 +133,102 @@ function testInvalidBounds(testCase)
     verifyError(testCase, ...
         @() sbso.space.BoxSpace([0 0], [1 0]), ...
         'SBSO:BoxSpace:InvalidBounds');
+end
+
+function testComplexBoundsAreRejected(testCase)
+    verifyError(testCase, ...
+        @() sbso.space.BoxSpace([0 1i], [1 2]), ...
+        'SBSO:BoxSpace:InvalidBoundVector');
+    verifyError(testCase, ...
+        @() sbso.space.BoxSpace([0 0], [1 2i]), ...
+        'SBSO:BoxSpace:InvalidBoundVector');
+end
+
+function testComplexDecisionHandling(testCase)
+    space = sbso.space.BoxSpace([0 0], [1 2]);
+    x = [0.5 + 0.1i 1];
+
+    verifyFalse(testCase, space.contains(x));
+    verifyError(testCase, ...
+        @() space.project(x), ...
+        'SBSO:BoxSpace:InvalidDecisionVector');
+    verifyError(testCase, ...
+        @() space.encode(x), ...
+        'SBSO:BoxSpace:EncodeOutOfBounds');
+    verifyError(testCase, ...
+        @() space.decode(x), ...
+        'SBSO:BoxSpace:InvalidDecisionVector');
+    verifyError(testCase, ...
+        @() space.key(x), ...
+        'SBSO:BoxSpace:KeyOutOfBounds');
+end
+
+function testComplexToleranceIsRejected(testCase)
+    verifyError(testCase, ...
+        @() sbso.space.BoxSpace([0 0], [1 2], ...
+            'Tolerance', 1e-10 + 1i), ...
+        'SBSO:BoxSpace:InvalidTolerance');
+end
+
+function testNonfiniteBoundsAndDecisionsAreRejected(testCase)
+    verifyError(testCase, ...
+        @() sbso.space.BoxSpace([0 NaN], [1 2]), ...
+        'SBSO:BoxSpace:NonFiniteBound');
+    verifyError(testCase, ...
+        @() sbso.space.BoxSpace([0 0], [1 Inf]), ...
+        'SBSO:BoxSpace:NonFiniteBound');
+
+    space = sbso.space.BoxSpace([0 0], [1 2]);
+    verifyFalse(testCase, space.contains([0.5 NaN]));
+    verifyFalse(testCase, space.contains([0.5 Inf]));
+    verifyError(testCase, ...
+        @() space.project([0.5 NaN]), ...
+        'SBSO:BoxSpace:NonFiniteDecision');
+    verifyError(testCase, ...
+        @() space.project([0.5 Inf]), ...
+        'SBSO:BoxSpace:NonFiniteDecision');
+end
+
+function testInvalidSampleCount(testCase)
+    space = sbso.space.BoxSpace([0 0], [1 2]);
+    invalidCounts = {-1, 1.5, NaN, Inf, [1 2]};
+
+    for k = 1:numel(invalidCounts)
+        verifyError(testCase, ...
+            @() space.sample(invalidCounts{k}, 123), ...
+            'SBSO:BoxSpace:InvalidSampleCount');
+    end
+end
+
+function testComplexSampleCountIsRejected(testCase)
+    space = sbso.space.BoxSpace([0 0], [1 2]);
+
+    verifyError(testCase, ...
+        @() space.sample(2 + 1i, 123), ...
+        'SBSO:BoxSpace:InvalidSampleCount');
+end
+
+function testInvalidSamplingRNGInput(testCase)
+    space = sbso.space.BoxSpace([0 0], [1 2]);
+    invalidSeeds = {-1, 1.5, 2^32, NaN, Inf};
+
+    for k = 1:numel(invalidSeeds)
+        verifyError(testCase, ...
+            @() space.sample(2, invalidSeeds{k}), ...
+            'SBSO:BoxSpace:InvalidSeed');
+    end
+
+    verifyError(testCase, ...
+        @() space.sample(2, struct()), ...
+        'SBSO:BoxSpace:UnsupportedRNGInput');
+end
+
+function testComplexScalarSeedIsRejected(testCase)
+    space = sbso.space.BoxSpace([0 0], [1 2]);
+
+    verifyError(testCase, ...
+        @() space.sample(2, 123 + 1i), ...
+        'SBSO:BoxSpace:InvalidSeed');
 end
 
 function testEncodeOutOfBounds(testCase)

@@ -40,6 +40,11 @@ classdef EvaluationOracle < handle
         EvaluationCounter
     end
 
+    properties (Access = private)
+        SuccessfulEvaluationSeeds
+        SuccessfulEvaluationIds
+    end
+
     methods
         function obj = EvaluationOracle(varargin)
             %EVALUATIONORACLE Construct an evaluation oracle.
@@ -91,6 +96,8 @@ classdef EvaluationOracle < handle
             obj.Name = "EvaluationOracle";
             obj.Metadata = struct();
             obj.EvaluationCounter = 0;
+            obj.SuccessfulEvaluationSeeds = zeros(1, 0);
+            obj.SuccessfulEvaluationIds = zeros(1, 0);
 
             if ~isempty(varargin)
                 if mod(numel(varargin), 2) ~= 0
@@ -232,6 +239,7 @@ classdef EvaluationOracle < handle
             [xEval, repairMetadata] = obj.prepareDecision(x);
 
             contexts = obj.createReplicationContexts(evaluationId, n, scenarioKeys);
+            obj.assertNoSeedReuseAcrossEvaluations(contexts, evaluationId);
 
             rawOutputs = cell(n, 1);
             objectiveObservations = nan(n, 1);
@@ -293,10 +301,16 @@ classdef EvaluationOracle < handle
             else
                 constraintResult = obj.ConstraintEstimator.estimate(constraintObservations);
 
-                feasibilityResult = obj.FeasibilityAudit.audit( ...
-                    constraintResult.Estimate, ...
-                    'HalfWidth', constraintResult.HalfWidth, ...
-                    'ConstraintNames', constraintNames);
+                if obj.FeasibilityAudit.Rule == "point-estimate"
+                    feasibilityResult = obj.FeasibilityAudit.audit( ...
+                        constraintResult.Estimate, ...
+                        'ConstraintNames', constraintNames);
+                else
+                    feasibilityResult = obj.FeasibilityAudit.audit( ...
+                        constraintResult.Estimate, ...
+                        'HalfWidth', constraintResult.HalfWidth, ...
+                        'ConstraintNames', constraintNames);
+                end
             end
 
             xKey = obj.DecisionSpace.key(xEval);
@@ -333,6 +347,8 @@ classdef EvaluationOracle < handle
                 'RawOutputs', rawPayload, ...
                 'MappedOutputs', mappedOutputs, ...
                 'Metadata', metadata);
+
+            obj.recordSuccessfulEvaluationSeeds(contexts, evaluationId);
         end
 
         function s = toStruct(obj)
@@ -436,19 +452,54 @@ classdef EvaluationOracle < handle
         end
 
         function contexts = createReplicationContexts(obj, evaluationId, n, scenarioKeys)
-            contexts(1, n) = sbso.rng.ReplicationContext();
-
             if isempty(scenarioKeys)
-                for r = 1:n
-                    contexts(r) = obj.RNGManager.createContext(evaluationId, r);
-                end
+                contexts = obj.RNGManager.createContexts(evaluationId, n);
                 return;
             end
 
-            for r = 1:n
-                contexts(r) = obj.RNGManager.createContext( ...
-                    evaluationId, r, scenarioKeys(r));
+            contexts = obj.RNGManager.createContexts( ...
+                evaluationId, n, scenarioKeys);
+        end
+
+        function assertNoSeedReuseAcrossEvaluations(obj, contexts, evaluationId)
+            if ~obj.usesIndependentCorrectedDerivation()
+                return;
             end
+
+            seeds = [contexts.Seed];
+
+            for k = 1:numel(seeds)
+                priorIndex = find( ...
+                    obj.SuccessfulEvaluationSeeds == seeds(k), 1, 'first');
+
+                if ~isempty(priorIndex)
+                    error( ...
+                        'SBSO:EvaluationOracle:DuplicateSeedAcrossEvaluations', ...
+                        ['Seed %.0f for evaluation %.0f was already used by ', ...
+                         'successful evaluation %.0f.'], ...
+                        seeds(k), evaluationId, ...
+                        obj.SuccessfulEvaluationIds(priorIndex));
+                end
+            end
+        end
+
+        function recordSuccessfulEvaluationSeeds(obj, contexts, evaluationId)
+            if ~obj.usesIndependentCorrectedDerivation()
+                return;
+            end
+
+            seeds = [contexts.Seed];
+            obj.SuccessfulEvaluationSeeds = [ ...
+                obj.SuccessfulEvaluationSeeds, seeds];
+            obj.SuccessfulEvaluationIds = [ ...
+                obj.SuccessfulEvaluationIds, ...
+                repmat(evaluationId, 1, numel(seeds))];
+        end
+
+        function tf = usesIndependentCorrectedDerivation(obj)
+            tf = obj.RNGManager.SeedDerivationId == ...
+                    "corrected-exact-v2" && ...
+                obj.RNGManager.SeedMode == "evaluation";
         end
 
         function value = applyObjectiveMap(obj, output, x, context, r)
@@ -461,9 +512,10 @@ classdef EvaluationOracle < handle
                 throw(newErr);
             end
 
-            if ~(isnumeric(value) && isscalar(value) && isfinite(value))
+            if ~(isnumeric(value) && isreal(value) && ...
+                    isscalar(value) && isfinite(value))
                 error('SBSO:EvaluationOracle:InvalidObjectiveObservation', ...
-                    'ObjectiveMap must return a finite numeric scalar.');
+                    'ObjectiveMap must return a finite real numeric scalar.');
             end
 
             value = double(value);
@@ -496,9 +548,10 @@ classdef EvaluationOracle < handle
             end
 
             if isnumeric(value)
-                if ~isvector(value)
+                if ~isvector(value) || ~isreal(value)
                     error('SBSO:EvaluationOracle:InvalidConstraintObservation', ...
-                        'ConstraintMap numeric output must be a scalar or vector.');
+                        ['ConstraintMap numeric output must be a real ', ...
+                         'scalar or vector.']);
                 end
 
                 if any(~isfinite(value(:)))
@@ -525,10 +578,11 @@ classdef EvaluationOracle < handle
                     fieldName = fields{j};
                     fieldValue = value.(fieldName);
 
-                    if ~(isnumeric(fieldValue) && isscalar(fieldValue) && isfinite(fieldValue))
+                    if ~(isnumeric(fieldValue) && isreal(fieldValue) && ...
+                            isscalar(fieldValue) && isfinite(fieldValue))
                         error('SBSO:EvaluationOracle:InvalidConstraintStructField', ...
                             ['Each ConstraintMap struct field must be a ', ...
-                             'finite numeric scalar.']);
+                             'finite real numeric scalar.']);
                     end
 
                     row(j) = double(fieldValue);
@@ -568,7 +622,10 @@ classdef EvaluationOracle < handle
             rngMetadata.seeds = seeds;
             rngMetadata.rngProtocolIds = protocolIds;
             rngMetadata.rngProtocolId = obj.RNGManager.RNGProtocolId;
+            rngMetadata.streamType = obj.RNGManager.StreamType;
+            rngMetadata.useStreams = obj.RNGManager.UseStreams;
             rngMetadata.seedMode = obj.RNGManager.SeedMode;
+            rngMetadata.seedDerivationId = obj.RNGManager.SeedDerivationId;
 
             if ismethod(obj.RNGManager, 'toStruct')
                 rngMetadata.rngManager = obj.RNGManager.toStruct();
@@ -700,9 +757,10 @@ classdef EvaluationOracle < handle
         end
 
         function x = validateDecisionVector(~, value, name)
-            if ~(isnumeric(value) && isvector(value) && ~isempty(value))
-                identifier = ['SBSO:EvaluationOracle:Invalid' char(name)];
-                error(identifier, '%s must be a nonempty numeric vector.', name);
+            if ~(isnumeric(value) && isreal(value) && ...
+                    isvector(value) && ~isempty(value))
+                error('SBSO:EvaluationOracle:InvalidX', ...
+                    '%s must be a nonempty real numeric vector.', name);
             end
 
             if any(~isfinite(value(:)))

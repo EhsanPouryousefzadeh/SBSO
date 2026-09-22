@@ -262,9 +262,10 @@ classdef FeasibilityResult
                 return;
             end
 
-            if ~(isnumeric(value) && isvector(value))
+            if ~(isnumeric(value) && isreal(value) && isvector(value))
                 identifier = ['SBSO:FeasibilityResult:Invalid' char(name)];
-                error(identifier, '%s must be empty or a numeric vector.', name);
+                error(identifier, ...
+                    '%s must be empty or a real numeric vector.', name);
             end
 
             if requireFinite && any(~isfinite(value(:)))
@@ -280,9 +281,10 @@ classdef FeasibilityResult
                 return;
             end
 
-            if ~(isnumeric(value) && isvector(value))
+            if ~(isnumeric(value) && isreal(value) && isvector(value))
                 error('SBSO:FeasibilityResult:InvalidViolationAmounts', ...
-                    'ViolationAmounts must be empty or a numeric vector.');
+                    ['ViolationAmounts must be empty or a real numeric ', ...
+                     'vector.']);
             end
 
             if any(~isfinite(value(:)))

@@ -136,3 +136,27 @@ function testToStruct(testCase)
     verifyEqual(testCase, s.constraintNames, ["a" "b"]);
     verifyEqual(testCase, s.metadata.source, 'unit-test');
 end
+
+function testComplexConstraintEstimatesAreRejected(testCase)
+    audit = sbso.constraints.FeasibilityAudit();
+
+    verifyError(testCase, ...
+        @() audit.audit([-0.1 + 0.2i]), ...
+        'SBSO:FeasibilityAudit:InvalidConstraintEstimates');
+end
+
+function testComplexToleranceIsRejected(testCase)
+    verifyError(testCase, ...
+        @() sbso.constraints.FeasibilityAudit( ...
+            'Tolerance', 0.1 + 0.2i), ...
+        'SBSO:FeasibilityAudit:InvalidTolerance');
+end
+
+function testComplexHalfWidthIsRejected(testCase)
+    audit = sbso.constraints.FeasibilityAudit( ...
+        'Rule', 'uncertainty-aware');
+
+    verifyError(testCase, ...
+        @() audit.audit(-0.1, 'HalfWidth', 0.1 + 0.2i), ...
+        'SBSO:FeasibilityAudit:InvalidHalfWidth');
+end

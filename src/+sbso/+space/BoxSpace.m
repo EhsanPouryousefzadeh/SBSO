@@ -190,9 +190,10 @@ classdef BoxSpace < sbso.space.DecisionSpace
 
     methods (Access = private)
         function v = validateBoundVector(~, value, name)
-            if ~(isnumeric(value) && isvector(value) && ~isempty(value))
+            if ~(isnumeric(value) && isreal(value) && ...
+                    isvector(value) && ~isempty(value))
                 error('SBSO:BoxSpace:InvalidBoundVector', ...
-                    '%s must be a nonempty numeric vector.', name);
+                    '%s must be a nonempty real numeric vector.', name);
             end
 
             if any(~isfinite(value(:)))
@@ -204,9 +205,9 @@ classdef BoxSpace < sbso.space.DecisionSpace
         end
 
         function xRow = validateDecisionVector(obj, value, name)
-            if ~(isnumeric(value) && isvector(value))
+            if ~(isnumeric(value) && isreal(value) && isvector(value))
                 error('SBSO:BoxSpace:InvalidDecisionVector', ...
-                    '%s must be a numeric vector.', name);
+                    '%s must be a real numeric vector.', name);
             end
 
             if numel(value) ~= obj.Dimension
@@ -223,16 +224,18 @@ classdef BoxSpace < sbso.space.DecisionSpace
         end
 
         function tolerance = validateTolerance(~, value)
-            if ~(isnumeric(value) && isscalar(value) && isfinite(value) && value >= 0)
+            if ~(isnumeric(value) && isreal(value) && isscalar(value) && ...
+                    isfinite(value) && value >= 0)
                 error('SBSO:BoxSpace:InvalidTolerance', ...
-                    'Tolerance must be a finite nonnegative scalar.');
+                    'Tolerance must be a finite nonnegative real scalar.');
             end
 
             tolerance = double(value);
         end
 
         function n = validateSampleCount(~, n)
-            if ~(isnumeric(n) && isscalar(n) && isfinite(n) && n >= 0 && floor(n) == n)
+            if ~(isnumeric(n) && isreal(n) && isscalar(n) && ...
+                    isfinite(n) && n >= 0 && floor(n) == n)
                 error('SBSO:BoxSpace:InvalidSampleCount', ...
                     'Sample count n must be a nonnegative integer scalar.');
             end
@@ -241,7 +244,8 @@ classdef BoxSpace < sbso.space.DecisionSpace
         end
 
         function seed = validateSeed(~, value)
-            if ~(isnumeric(value) && isscalar(value) && isfinite(value) && ...
+            if ~(isnumeric(value) && isreal(value) && isscalar(value) && ...
+                    isfinite(value) && ...
                     value >= 0 && value <= 2^32 - 1 && floor(value) == value)
                 error('SBSO:BoxSpace:InvalidSeed', ...
                     'Seed must be an integer scalar between 0 and 2^32 - 1.');

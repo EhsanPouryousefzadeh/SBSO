@@ -193,9 +193,10 @@ classdef EstimationResult
         end
 
         function estimate = validateEstimate(~, value)
-            if ~(isnumeric(value) && ~isempty(value) && isvector(value))
+            if ~(isnumeric(value) && isreal(value) && ...
+                    ~isempty(value) && isvector(value))
                 error('SBSO:EstimationResult:InvalidEstimate', ...
-                    'Estimate must be a nonempty numeric vector.');
+                    'Estimate must be a nonempty real numeric vector.');
             end
 
             if any(~isfinite(value(:)))
@@ -211,10 +212,10 @@ classdef EstimationResult
                 return;
             end
 
-            if ~(isnumeric(value) && isvector(value))
+            if ~(isnumeric(value) && isreal(value) && isvector(value))
                 identifier = ['SBSO:EstimationResult:Invalid' char(name)];
                 error(identifier, ...
-                    '%s must be empty or a numeric vector.', name);
+                    '%s must be empty or a real numeric vector.', name);
             end
 
             if allowNaN

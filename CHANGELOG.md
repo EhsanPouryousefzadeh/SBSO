@@ -4,6 +4,15 @@ All notable public changes to the SBSO MATLAB Toolbox are documented in this fil
 
 ## Unreleased
 
+### Changed
+
+- Made exact bounded `corrected-exact-v2` RNG seed derivation the default while retaining warning-labelled `legacy-double-v1` for historical replay.
+- Added fail-only seed-collision safeguards across corrected context batches and successful independent evaluations.
+- Added seed-derivation provenance to replication, evaluation, and archive compatibility metadata.
+- Made stream generator type and stream-delivery mode explicit archive compatibility fields while retaining global seed as non-key provenance.
+- Enforced real-valued decision coordinates, mapped responses, estimation inputs, feasibility quantities, and public statistical summaries.
+- Disabled new execution through the historical official focused-study v1 runner while retaining read-only evidence workflows.
+
 ### Added
 
 - MATLAB research-software framework for stochastic black-box simulation optimisation.

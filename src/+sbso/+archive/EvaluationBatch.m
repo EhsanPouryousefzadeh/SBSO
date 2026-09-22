@@ -620,6 +620,12 @@ classdef EvaluationBatch
                 obj.RNGMetadata, 'rngProtocolId');
             metadata.seedMode = obj.structFieldText( ...
                 obj.RNGMetadata, 'seedMode');
+            metadata.seedDerivationId = obj.structFieldText( ...
+                obj.RNGMetadata, 'seedDerivationId');
+            metadata.streamType = obj.rngCompatibilityValue( ...
+                'streamType', "");
+            metadata.useStreams = obj.rngCompatibilityValue( ...
+                'useStreams', "");
         end
 
         function text = estimatorId(obj, estimationResult)
@@ -679,6 +685,26 @@ classdef EvaluationBatch
                 value = s.(fieldName);
             else
                 value = defaultValue;
+            end
+        end
+
+        function value = rngCompatibilityValue(obj, fieldName, defaultValue)
+            value = defaultValue;
+
+            if ~isstruct(obj.RNGMetadata)
+                return;
+            end
+
+            if isfield(obj.RNGMetadata, fieldName)
+                value = obj.RNGMetadata.(fieldName);
+                return;
+            end
+
+            if isfield(obj.RNGMetadata, 'rngManager') && ...
+                    isstruct(obj.RNGMetadata.rngManager) && ...
+                    isscalar(obj.RNGMetadata.rngManager) && ...
+                    isfield(obj.RNGMetadata.rngManager, fieldName)
+                value = obj.RNGMetadata.rngManager.(fieldName);
             end
         end
 

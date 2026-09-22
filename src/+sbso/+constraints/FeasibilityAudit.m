@@ -284,9 +284,10 @@ classdef FeasibilityAudit
                 return;
             end
 
-            if ~(isnumeric(value) && isvector(value))
+            if ~(isnumeric(value) && isreal(value) && isvector(value))
                 error('SBSO:FeasibilityAudit:InvalidConstraintEstimates', ...
-                    'Constraint estimates must be empty or a numeric vector.');
+                    ['Constraint estimates must be empty or a real ', ...
+                     'numeric vector.']);
             end
 
             if any(~isfinite(value(:)))
@@ -303,9 +304,9 @@ classdef FeasibilityAudit
                 return;
             end
 
-            if ~(isnumeric(value) && isvector(value))
+            if ~(isnumeric(value) && isreal(value) && isvector(value))
                 error('SBSO:FeasibilityAudit:InvalidTolerance', ...
-                    'Tolerance must be a numeric scalar or vector.');
+                    'Tolerance must be a real numeric scalar or vector.');
             end
 
             if any(~isfinite(value(:)))
@@ -327,9 +328,10 @@ classdef FeasibilityAudit
                 return;
             end
 
-            if ~(isnumeric(value) && isvector(value))
+            if ~(isnumeric(value) && isreal(value) && isvector(value))
                 error('SBSO:FeasibilityAudit:InvalidHalfWidth', ...
-                    'HalfWidth must be empty or a numeric scalar/vector.');
+                    ['HalfWidth must be empty or a real numeric ', ...
+                     'scalar/vector.']);
             end
 
             if any(~isfinite(value(:)))

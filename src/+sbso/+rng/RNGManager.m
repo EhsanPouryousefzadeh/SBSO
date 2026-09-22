@@ -34,6 +34,7 @@ classdef RNGManager < handle
         StreamType
         UseStreams
         SeedMode
+        SeedDerivationId
         Metadata
     end
 
@@ -48,6 +49,7 @@ classdef RNGManager < handle
             %       'StreamType', streamType, ...
             %       'UseStreams', useStreams, ...
             %       'SeedMode', seedMode, ...
+            %       'SeedDerivationId', seedDerivationId, ...
             %       'Metadata', metadata)
             %
             %   Inputs
@@ -69,6 +71,11 @@ classdef RNGManager < handle
             %   SeedMode : "evaluation" or "scenario", optional
             %       Controls whether evaluation id contributes to the seed.
             %
+            %   SeedDerivationId : char or scalar string, optional
+            %       Seed-derivation implementation. The default is
+            %       "corrected-exact-v2". "legacy-double-v1" is retained
+            %       only for historical replay.
+            %
             %   Metadata : struct, optional
             %       User-supplied random-number protocol metadata.
 
@@ -81,6 +88,7 @@ classdef RNGManager < handle
             obj.StreamType = "mt19937ar";
             obj.UseStreams = true;
             obj.SeedMode = "evaluation";
+            obj.SeedDerivationId = "corrected-exact-v2";
             obj.Metadata = struct();
 
             if ~isempty(varargin)
@@ -109,6 +117,10 @@ classdef RNGManager < handle
                         case 'seedmode'
                             obj.SeedMode = obj.validateSeedMode(optionValue);
 
+                        case 'seedderivationid'
+                            obj.SeedDerivationId = ...
+                                obj.validateSeedDerivationId(optionValue);
+
                         case 'metadata'
                             obj.Metadata = obj.validateMetadata(optionValue);
 
@@ -117,6 +129,12 @@ classdef RNGManager < handle
                                 'Unknown RNGManager option: %s.', optionName);
                     end
                 end
+            end
+
+            if obj.SeedDerivationId == "legacy-double-v1"
+                warning('SBSO:RNGManager:LegacySeedDerivation', ...
+                    ['legacy-double-v1 is retained for historical replay ', ...
+                     'and is affected by systematic seed collisions.']);
             end
         end
 
@@ -210,6 +228,10 @@ classdef RNGManager < handle
 
                 contexts(r) = obj.createContext(evaluationId, r, key);
             end
+
+            if obj.SeedDerivationId == "corrected-exact-v2"
+                obj.rejectDuplicateSeeds(contexts, evaluationId);
+            end
         end
 
         function seed = seedFor(obj, evaluationId, replicationIndex, scenarioKey)
@@ -254,7 +276,18 @@ classdef RNGManager < handle
                         'Unsupported internal SeedMode: %s.', char(obj.SeedMode));
             end
 
-            seed = obj.textToSeed(seedText);
+            switch char(obj.SeedDerivationId)
+                case 'corrected-exact-v2'
+                    seed = obj.exactTextToSeed(seedText);
+
+                case 'legacy-double-v1'
+                    seed = obj.legacyTextToSeed(seedText);
+
+                otherwise
+                    error('SBSO:RNGManager:InvalidInternalSeedDerivationId', ...
+                        'Unsupported internal SeedDerivationId: %s.', ...
+                        char(obj.SeedDerivationId));
+            end
         end
 
         function s = toStruct(obj)
@@ -266,6 +299,7 @@ classdef RNGManager < handle
             s.streamType = obj.StreamType;
             s.useStreams = obj.UseStreams;
             s.seedMode = obj.SeedMode;
+            s.seedDerivationId = obj.SeedDerivationId;
             s.metadata = obj.Metadata;
         end
     end
@@ -277,7 +311,30 @@ classdef RNGManager < handle
             metadata.streamType = obj.StreamType;
             metadata.useStreams = obj.UseStreams;
             metadata.seedMode = obj.SeedMode;
+            metadata.seedDerivationId = obj.SeedDerivationId;
             metadata.rngManagerMetadata = obj.Metadata;
+        end
+
+        function rejectDuplicateSeeds(~, contexts, evaluationId)
+            if numel(contexts) < 2
+                return;
+            end
+
+            seeds = [contexts.Seed];
+            sortedSeeds = sort(seeds);
+            duplicateIndex = find(diff(sortedSeeds) == 0, 1, 'first');
+
+            if isempty(duplicateIndex)
+                return;
+            end
+
+            duplicateSeed = sortedSeeds(duplicateIndex);
+            positions = find(seeds == duplicateSeed);
+
+            error('SBSO:RNGManager:DuplicateSeedWithinBatch', ...
+                ['EvaluationId %.0f produced duplicate seed %.0f at ', ...
+                 'replication positions %s.'], ...
+                evaluationId, duplicateSeed, mat2str(positions));
         end
 
         function scenarioKey = defaultScenarioKey(~, replicationIndex)
@@ -372,6 +429,18 @@ classdef RNGManager < handle
             seedMode = seedModeLower;
         end
 
+        function derivationId = validateSeedDerivationId(obj, value)
+            derivationId = lower(obj.validateScalarText( ...
+                value, 'SeedDerivationId'));
+            validIds = ["corrected-exact-v2", "legacy-double-v1"];
+
+            if ~ismember(derivationId, validIds)
+                error('SBSO:RNGManager:InvalidSeedDerivationId', ...
+                    ['SeedDerivationId must be "corrected-exact-v2" or ', ...
+                     '"legacy-double-v1".']);
+            end
+        end
+
         function metadata = validateMetadata(~, value)
             if ~isstruct(value)
                 error('SBSO:RNGManager:InvalidMetadata', ...
@@ -383,11 +452,12 @@ classdef RNGManager < handle
 
         function value = validateNonnegativeInteger(~, value, name)
             if ~(isnumeric(value) && isscalar(value) && isfinite(value) && ...
-                    value >= 0 && floor(value) == value)
+                    value >= 0 && value <= flintmax && floor(value) == value)
 
                 identifier = ['SBSO:RNGManager:Invalid' char(name)];
                 error(identifier, ...
-                    '%s must be a nonnegative integer scalar.', name);
+                    ['%s must be a nonnegative integer scalar not greater ', ...
+                     'than flintmax.'], name);
             end
 
             value = double(value);
@@ -395,11 +465,12 @@ classdef RNGManager < handle
 
         function value = validatePositiveInteger(~, value, name)
             if ~(isnumeric(value) && isscalar(value) && isfinite(value) && ...
-                    value >= 1 && floor(value) == value)
+                    value >= 1 && value <= flintmax && floor(value) == value)
 
                 identifier = ['SBSO:RNGManager:Invalid' char(name)];
                 error(identifier, ...
-                    '%s must be a positive integer scalar.', name);
+                    ['%s must be a positive integer scalar not greater ', ...
+                     'than flintmax.'], name);
             end
 
             value = double(value);
@@ -417,7 +488,26 @@ classdef RNGManager < handle
             seed = double(value);
         end
 
-        function seed = textToSeed(~, text)
+        function seed = exactTextToSeed(~, text)
+            symbols = uint16(char(text));
+            state = uint64(2166136261);
+            multiplier = uint64(16777619);
+            mask = uint64(2^32 - 1);
+
+            for i = 1:numel(symbols)
+                intermediate = state * multiplier + uint64(symbols(i));
+                state = bitand(intermediate, mask);
+            end
+
+            seed = double(state);
+
+            if seed < 0 || seed > 2^32 - 1 || ~isfinite(seed)
+                error('SBSO:RNGManager:SeedConstructionFailed', ...
+                    'Internal seed construction produced an invalid seed.');
+            end
+        end
+
+        function seed = legacyTextToSeed(~, text)
             %TEXTTOSEED Convert text deterministically to a RandStream seed.
             %
             %   This is a simple deterministic rolling hash. It is intended

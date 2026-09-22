@@ -188,3 +188,9 @@ function testObjectiveConstraintReplicationMismatch(testCase)
             'ConstraintResult', constraintResult), ...
         'SBSO:EvaluationResult:EstimationReplicationMismatch');
 end
+
+function testComplexDecisionIsRejected(testCase)
+    verifyError(testCase, ...
+        @() sbso.core.EvaluationResult('X', [1 + 1i 2]), ...
+        'SBSO:EvaluationResult:InvalidX');
+end

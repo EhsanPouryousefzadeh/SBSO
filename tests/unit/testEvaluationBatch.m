@@ -166,6 +166,153 @@ verifyEqual(testCase, metadata.feasibilityRule, "point-estimate");
 verifyEqual(testCase, metadata.constraintDimension, 1);
 verifyEqual(testCase, metadata.rngProtocolId, "wired-protocol");
 verifyEqual(testCase, metadata.seedMode, "scenario");
+verifyEqual(testCase, metadata.seedDerivationId, "corrected-exact-v2");
+verifyEqual(testCase, metadata.streamType, "mt19937ar");
+verifyTrue(testCase, metadata.useStreams);
+
+end
+
+function testSeedDerivationSeparatesCompatibility(testCase)
+
+baseMetadata = struct( ...
+    'globalSeed', 12345, ...
+    'rngProtocolId', "independent", ...
+    'seedMode', "evaluation");
+correctedMetadata = baseMetadata;
+correctedMetadata.seedDerivationId = "corrected-exact-v2";
+legacyMetadata = baseMetadata;
+legacyMetadata.seedDerivationId = "legacy-double-v1";
+
+corrected = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', correctedMetadata);
+legacy = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', legacyMetadata);
+historical = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', baseMetadata);
+
+verifyEqual(testCase, ...
+    corrected.CompatibilityMetadata.seedDerivationId, ...
+    "corrected-exact-v2");
+verifyEqual(testCase, ...
+    legacy.CompatibilityMetadata.seedDerivationId, ...
+    "legacy-double-v1");
+verifyEqual(testCase, ...
+    historical.CompatibilityMetadata.seedDerivationId, "");
+verifyNotEqual(testCase, ...
+    corrected.CompatibilityKey, legacy.CompatibilityKey);
+verifyNotEqual(testCase, ...
+    corrected.CompatibilityKey, historical.CompatibilityKey);
+verifyNotEqual(testCase, ...
+    legacy.CompatibilityKey, historical.CompatibilityKey);
+
+end
+
+function testStreamTypeSeparatesCompatibility(testCase)
+
+firstMetadata = localCompatibilityRNGMetadata();
+firstMetadata.streamType = "mt19937ar";
+firstMetadata.useStreams = true;
+secondMetadata = firstMetadata;
+secondMetadata.streamType = "mrg32k3a";
+
+first = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', firstMetadata);
+second = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', secondMetadata);
+
+verifyNotEqual(testCase, first.CompatibilityKey, second.CompatibilityKey);
+
+end
+
+function testUseStreamsSeparatesCompatibility(testCase)
+
+firstMetadata = localCompatibilityRNGMetadata();
+firstMetadata.streamType = "mt19937ar";
+firstMetadata.useStreams = true;
+secondMetadata = firstMetadata;
+secondMetadata.useStreams = false;
+
+first = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', firstMetadata);
+second = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', secondMetadata);
+
+verifyNotEqual(testCase, first.CompatibilityKey, second.CompatibilityKey);
+
+end
+
+function testHistoricalRNGExecutionMetadataHandling(testCase)
+
+explicitMetadata = localCompatibilityRNGMetadata();
+explicitMetadata.streamType = "mt19937ar";
+explicitMetadata.useStreams = true;
+
+nestedMetadata = localCompatibilityRNGMetadata();
+nestedMetadata.rngManager = struct( ...
+    'streamType', "mt19937ar", ...
+    'useStreams', true);
+
+missingStreamTypeMetadata = localCompatibilityRNGMetadata();
+missingStreamTypeMetadata.useStreams = true;
+
+missingUseStreamsMetadata = localCompatibilityRNGMetadata();
+missingUseStreamsMetadata.streamType = "mt19937ar";
+
+explicit = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', explicitMetadata);
+nested = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', nestedMetadata);
+missingStreamType = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', missingStreamTypeMetadata);
+missingUseStreams = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', missingUseStreamsMetadata);
+
+verifyEqual(testCase, nested.CompatibilityMetadata.streamType, ...
+    "mt19937ar");
+verifyTrue(testCase, nested.CompatibilityMetadata.useStreams);
+verifyEqual(testCase, explicit.CompatibilityKey, nested.CompatibilityKey);
+
+verifyEqual(testCase, ...
+    missingStreamType.CompatibilityMetadata.streamType, "");
+verifyNotEqual(testCase, ...
+    explicit.CompatibilityKey, missingStreamType.CompatibilityKey);
+
+verifyEqual(testCase, ...
+    missingUseStreams.CompatibilityMetadata.useStreams, "");
+verifyNotEqual(testCase, ...
+    explicit.CompatibilityKey, missingUseStreams.CompatibilityKey);
+
+end
+
+function testGlobalSeedDoesNotDefineCompatibility(testCase)
+
+firstMetadata = localCompatibilityRNGMetadata();
+firstMetadata.globalSeed = 12345;
+firstMetadata.streamType = "mt19937ar";
+firstMetadata.useStreams = true;
+secondMetadata = firstMetadata;
+secondMetadata.globalSeed = 54321;
+
+first = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', firstMetadata);
+second = localCreateBatch( ...
+    [1; 2; 3], [-0.1; -0.2; -0.3], ...
+    'RNGMetadata', secondMetadata);
+
+verifyFalse(testCase, isfield(first.CompatibilityMetadata, 'globalSeed'));
+verifyEqual(testCase, first.CompatibilityKey, second.CompatibilityKey);
 
 end
 
@@ -297,7 +444,8 @@ params.Tolerance = 0;
 params.RNGMetadata = struct( ...
     'globalSeed', 12345, ...
     'rngProtocolId', "independent", ...
-    'seedMode', "evaluation");
+    'seedMode', "evaluation", ...
+    'seedDerivationId', "corrected-exact-v2");
 params.BatchMetadata = struct( ...
     'simulatorName', "unitTestSimulator", ...
     'simulatorVersion', "test", ...
@@ -336,6 +484,15 @@ for k = 1:2:numel(varargin)
                 'Unknown local test option: %s.', name);
     end
 end
+
+end
+
+function metadata = localCompatibilityRNGMetadata()
+
+metadata = struct( ...
+    'rngProtocolId', "independent", ...
+    'seedMode', "evaluation", ...
+    'seedDerivationId', "corrected-exact-v2");
 
 end
 

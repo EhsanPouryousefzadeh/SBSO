@@ -180,12 +180,13 @@ classdef ReplicationContext
             end
 
             if ~(isnumeric(value) && isscalar(value) && isfinite(value) && ...
-                    value >= 0 && floor(value) == value)
+                    value >= 0 && value <= flintmax && floor(value) == value)
 
                 identifier = ['SBSO:ReplicationContext:Invalid' char(name)];
 
                 error(identifier, ...
-                    '%s must be empty or a nonnegative integer scalar.', name);
+                    ['%s must be empty or a nonnegative integer scalar ', ...
+                     'not greater than flintmax.'], name);
             end
 
             value = double(value);
@@ -197,12 +198,13 @@ classdef ReplicationContext
             end
 
             if ~(isnumeric(value) && isscalar(value) && isfinite(value) && ...
-                    value >= 1 && floor(value) == value)
+                    value >= 1 && value <= flintmax && floor(value) == value)
 
                 identifier = ['SBSO:ReplicationContext:Invalid' char(name)];
 
                 error(identifier, ...
-                    '%s must be empty or a positive integer scalar.', name);
+                    ['%s must be empty or a positive integer scalar not ', ...
+                     'greater than flintmax.'], name);
             end
 
             value = double(value);

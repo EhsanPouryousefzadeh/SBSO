@@ -364,9 +364,10 @@ classdef EvaluationResult
                 return;
             end
 
-            if ~(isnumeric(value) && isvector(value))
+            if ~(isnumeric(value) && isreal(value) && isvector(value))
                 identifier = ['SBSO:EvaluationResult:Invalid' char(name)];
-                error(identifier, '%s must be empty or a numeric vector.', name);
+                error(identifier, ...
+                    '%s must be empty or a real numeric vector.', name);
             end
 
             if any(~isfinite(value(:)))

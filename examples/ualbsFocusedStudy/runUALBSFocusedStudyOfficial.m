@@ -1,7 +1,10 @@
 function audit = runUALBSFocusedStudyOfficial()
-%RUNUALBSFOCUSEDSTUDYOFFICIAL Execute/resume the frozen 360-cell study.
-%   This entry point has no output-root override. It is intended only for a
-%   separately authorized official execution from a clean frozen commit.
+%RUNUALBSFOCUSEDSTUDYOFFICIAL Retain the historical official entry point.
+%   New execution is disabled because this study used the legacy seed
+%   derivation. Read-only audit and reconstruction functions remain
+%   available for preserved evidence.
+
+localRejectNewOfficialExecution();
 
 repoRoot = localRepoRoot();
 storeRoot = fullfile(repoRoot, 'results', 'ualbsFocusedStudy', ...
@@ -150,6 +153,13 @@ if ~audit.IsComplete
     error('SBSO:runUALBSFocusedStudyOfficial:FinalAuditFailure', ...
         'The official store did not satisfy completed-store integrity.');
 end
+end
+
+function localRejectNewOfficialExecution()
+error( ...
+    'SBSO:runUALBSFocusedStudyOfficial:LegacySeedDerivationDisabled', ...
+    ['New official v1 execution is disabled because the study used the ', ...
+     'legacy seed derivation. Preserved evidence remains read-only.']);
 end
 
 function [storeRoot, isNewStore] = localPrepareRoot(storeRoot)

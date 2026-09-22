@@ -151,9 +151,11 @@ classdef MeanEstimator < sbso.estimation.Estimator
 
     methods (Access = private)
         function Y = validateObservations(~, observations)
-            if ~(isnumeric(observations) && ~isempty(observations))
+            if ~(isnumeric(observations) && isreal(observations) && ...
+                    ~isempty(observations))
                 error('SBSO:MeanEstimator:InvalidObservations', ...
-                    'Observations must be a nonempty numeric vector or matrix.');
+                    ['Observations must be a nonempty real numeric ', ...
+                     'vector or matrix.']);
             end
 
             if ~ismatrix(observations)

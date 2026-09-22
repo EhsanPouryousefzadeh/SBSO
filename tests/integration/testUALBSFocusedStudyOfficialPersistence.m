@@ -59,6 +59,21 @@ testCase.TestData.WriteInfo = writeInfo;
 testCase.TestData.Audit = audit;
 end
 
+function testOfficialEntryPointIsDisabledBeforeStorePreparation(testCase)
+verifyError(testCase, ...
+    @() runUALBSFocusedStudyOfficial(), ...
+    ['SBSO:runUALBSFocusedStudyOfficial:', ...
+     'LegacySeedDerivationDisabled']);
+
+source = lower(localExecutableSource(localOfficialRunnerPath()));
+stopPosition = regexp( ...
+    source, 'localrejectnewofficialexecution\s*\(', 'once');
+storePosition = regexp(source, 'localprepareroot\s*\(', 'once');
+verifyNotEmpty(testCase, stopPosition);
+verifyNotEmpty(testCase, storePosition);
+verifyLessThan(testCase, stopPosition, storePosition);
+end
+
 function testManifestAndAttemptMATRoundTrips(testCase)
 baseStore = testCase.TestData.BaseStore;
 manifestFile = fullfile(baseStore, 'manifest.mat');
