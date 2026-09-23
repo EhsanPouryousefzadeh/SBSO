@@ -1,0 +1,143 @@
+function problem = makeInventorySSProblem(varargin)
+%MAKEINVENTORYSSPROBLEM Construct the constrained inventorySS problem.
+%   PROBLEM = MAKEINVENTORYSSPROBLEM() constructs the periodic-review
+%   inventory problem with its fixed integer decision space, response
+%   mappings, mean estimator, feasibility rule, and RNG protocol.
+%
+%   Optional name-value arguments are GlobalSeed, ConfidenceLevel, and
+%   Metadata.
+
+config = localDefaultConfig();
+config = localApplyNameValue(config, varargin{:});
+config = localValidateConfig(config);
+
+metadata = config.Metadata;
+metadata.exampleName = "inventorySS";
+metadata.definitionVersion = "1";
+
+simulatorMetadata = metadata;
+simulatorMetadata.simulatorVersion = "1";
+
+space = sbso.space.IntegerBoxSpace([900 1], [1250 500]);
+
+simulator = sbso.simulation.FunctionSimulator( ...
+    @inventorySSSimulator, ...
+    'Name', 'inventorySSSimulator', ...
+    'Metadata', simulatorMetadata);
+
+estimator = sbso.estimation.MeanEstimator( ...
+    'ConfidenceLevel', config.ConfidenceLevel, ...
+    'Name', 'inventorySSMeanEstimator');
+
+feasibilityAudit = sbso.constraints.FeasibilityAudit( ...
+    'Rule', 'point-estimate', ...
+    'Tolerance', 0, ...
+    'ConstraintNames', "unmetDemandFractionLimit", ...
+    'Name', 'inventorySSPointEstimateFeasibilityAudit');
+
+rngManager = sbso.rng.RNGManager( ...
+    config.GlobalSeed, ...
+    'RNGProtocolId', 'inventorySS_independent_rng_v1', ...
+    'StreamType', 'mt19937ar', ...
+    'UseStreams', true, ...
+    'SeedMode', 'evaluation', ...
+    'Metadata', metadata);
+
+problem = sbso.core.Problem( ...
+    'Name', 'inventorySS', ...
+    'ProblemId', 'inventorySS_v1', ...
+    'Description', ...
+    'Periodic-review (s,S) inventory problem with stochastic inputs.', ...
+    'DecisionSpace', space, ...
+    'Simulator', simulator, ...
+    'ObjectiveMap', @localObjectiveResponse, ...
+    'ConstraintMap', @localConstraintResponse, ...
+    'Estimator', estimator, ...
+    'RNGManager', rngManager, ...
+    'FeasibilityAudit', feasibilityAudit, ...
+    'ObjectiveSense', 'minimize', ...
+    'Metadata', metadata);
+end
+
+function config = localDefaultConfig()
+config = struct();
+config.GlobalSeed = 12345;
+config.ConfidenceLevel = 0.95;
+config.Metadata = struct();
+end
+
+function config = localApplyNameValue(config, varargin)
+if mod(numel(varargin), 2) ~= 0
+    error('SBSO:makeInventorySSProblem:InvalidNameValuePairs', ...
+        'Arguments must be provided as name-value pairs.');
+end
+
+for index = 1:2:numel(varargin)
+    name = localOptionName(varargin{index});
+    value = varargin{index + 1};
+
+    switch name
+        case 'globalseed'
+            config.GlobalSeed = value;
+        case 'confidencelevel'
+            config.ConfidenceLevel = value;
+        case 'metadata'
+            config.Metadata = value;
+        otherwise
+            error('SBSO:makeInventorySSProblem:UnknownOption', ...
+                'Unknown option: %s.', varargin{index});
+    end
+end
+end
+
+function config = localValidateConfig(config)
+if ~(isnumeric(config.GlobalSeed) && isreal(config.GlobalSeed) && ...
+        isscalar(config.GlobalSeed) && isfinite(config.GlobalSeed) && ...
+        config.GlobalSeed >= 0 && config.GlobalSeed <= 2^32 - 1 && ...
+        config.GlobalSeed == floor(config.GlobalSeed))
+    error('SBSO:makeInventorySSProblem:InvalidGlobalSeed', ...
+        'GlobalSeed must be an integer scalar between 0 and 2^32 - 1.');
+end
+config.GlobalSeed = double(config.GlobalSeed);
+
+if ~(isnumeric(config.ConfidenceLevel) && ...
+        isreal(config.ConfidenceLevel) && ...
+        isscalar(config.ConfidenceLevel) && ...
+        isfinite(config.ConfidenceLevel) && ...
+        config.ConfidenceLevel > 0 && config.ConfidenceLevel < 1)
+    error('SBSO:makeInventorySSProblem:InvalidConfidenceLevel', ...
+        'ConfidenceLevel must be a finite scalar strictly between 0 and 1.');
+end
+config.ConfidenceLevel = double(config.ConfidenceLevel);
+
+if ~(isstruct(config.Metadata) && isscalar(config.Metadata))
+    error('SBSO:makeInventorySSProblem:InvalidMetadata', ...
+        'Metadata must be a scalar struct.');
+end
+end
+
+function name = localOptionName(value)
+if isstring(value)
+    if ~isscalar(value)
+        error('SBSO:makeInventorySSProblem:InvalidOptionName', ...
+            'Option names must be scalar strings or character vectors.');
+    end
+    value = char(value);
+end
+
+if ~(ischar(value) && ~isempty(strtrim(value)))
+    error('SBSO:makeInventorySSProblem:InvalidOptionName', ...
+        'Option names must be scalar strings or character vectors.');
+end
+
+name = lower(strrep(strrep(strtrim(value), '_', ''), '-', ''));
+end
+
+function value = localObjectiveResponse(output, ~, ~)
+value = output.TC_N;
+end
+
+function value = localConstraintResponse(output, ~, ~)
+value = struct( ...
+    'unmetDemandFractionLimit', output.delta_N - 0.10);
+end

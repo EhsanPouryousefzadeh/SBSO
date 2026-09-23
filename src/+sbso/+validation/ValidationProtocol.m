@@ -113,6 +113,7 @@ classdef ValidationProtocol < handle
             oracle = problem.createEvaluationOracle();
 
             candidateTable = table();
+            evaluationResults = cell(1, numCandidates);
 
             for i = 1:numCandidates
                 x = X(i, :);
@@ -120,6 +121,7 @@ classdef ValidationProtocol < handle
                 evaluationResult = oracle.evaluate( ...
                     x, ...
                     obj.NumValidationReplications);
+                evaluationResults{i} = evaluationResult;
 
                 row = obj.evaluationResultRow(evaluationResult, i);
                 candidateTable = obj.appendTableRow(candidateTable, row);
@@ -149,6 +151,7 @@ classdef ValidationProtocol < handle
                 'TotalValidationReplications', totalRequired, ...
                 'SelectedCandidateIndex', selectedIndex, ...
                 'CandidateTable', candidateTable, ...
+                'EvaluationResults', evaluationResults, ...
                 'Metadata', obj.resultMetadata());
 
             obj.UpdatedAt = sbso.validation.ValidationProtocol.currentTimestamp();

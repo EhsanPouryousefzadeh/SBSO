@@ -6,6 +6,9 @@ All notable public changes to the SBSO MATLAB Toolbox are documented in this fil
 
 ### Changed
 
+- Retained complete per-candidate validation `EvaluationResult` evidence in
+  `ValidationResult` for auditable post-optimisation validation reporting.
+
 - Made exact bounded `corrected-exact-v2` RNG seed derivation the default while retaining warning-labelled `legacy-double-v1` for historical replay.
 - Added fail-only seed-collision safeguards across corrected context batches and successful independent evaluations.
 - Added seed-derivation provenance to replication, evaluation, and archive compatibility metadata.
@@ -34,6 +37,11 @@ All notable public changes to the SBSO MATLAB Toolbox are documented in this fil
 - Verified `IntegerBoxSpace` compatibility for `UncertaintyAwareLipschitzBandSearch` within its existing unconstrained scalar-objective minimisation scope.
 - Solver-specific noisy-quadratic optimisation and validation examples.
 - Common five-solver workflow-conformance example.
+- Periodic-review inventory example with integer constrained optimisation,
+  separate post-optimisation validation, and a controlled
+  RandomSearch--ArchiveBandSearch benchmark.
+- Fixed-policy published-reference consistency and deterministic publication
+  reporting workflows for separately maintained inventory evidence.
 - Focused ABS--UALBS study definitions and read-only evidence aggregation/reconstruction workflow.
 - Unit and integration tests.
 - Public reproducibility documentation.

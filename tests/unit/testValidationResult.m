@@ -12,6 +12,8 @@ classdef testValidationResult < matlab.unittest.TestCase
             testCase.verifyEqual(result.TotalValidationReplications, 0);
             testCase.verifyEqual(result.SelectedCandidateIndex, 0);
             testCase.verifyTrue(istable(result.CandidateTable));
+            testCase.verifyTrue(iscell(result.EvaluationResults));
+            testCase.verifyEmpty(result.EvaluationResults);
             testCase.verifyTrue(isstruct(result.Metadata));
         end
 
@@ -114,6 +116,25 @@ classdef testValidationResult < matlab.unittest.TestCase
             testCase.verifyEqual(string(T.XKey), string(candidateTable.XKey));
         end
 
+        function testRetainsEvaluationResultsInCandidateOrder(testCase)
+            candidateTable = testCase.makeCandidateTable();
+            first = testCase.makeEvaluationResult([1 1], 1);
+            second = testCase.makeEvaluationResult([2 2], 2);
+
+            result = sbso.validation.ValidationResult( ...
+                'CandidateTable', candidateTable, ...
+                'SelectedCandidateIndex', 1, ...
+                'EvaluationResults', {first, second});
+
+            testCase.verifyEqual(numel(result.EvaluationResults), 2);
+            testCase.verifyClass(result.EvaluationResults{1}, ...
+                'sbso.core.EvaluationResult');
+            testCase.verifyEqual(result.EvaluationResults{1}.EvaluationId, 1);
+            testCase.verifyEqual(result.EvaluationResults{2}.EvaluationId, 2);
+            testCase.verifyEqual(result.evaluationResult(1).BatchId, "eval_1");
+            testCase.verifyEqual(result.evaluationResult(2).X, [2 2]);
+        end
+
         function testToStruct(testCase)
             candidateTable = testCase.makeCandidateTable();
 
@@ -135,7 +156,46 @@ classdef testValidationResult < matlab.unittest.TestCase
             testCase.verifyEqual(s.SelectedCandidateIndex, 1);
             testCase.verifyEqual(s.SelectedObjectiveEstimate, 2.0);
             testCase.verifyTrue(istable(s.CandidateTable));
+            testCase.verifyTrue(iscell(s.EvaluationResults));
+            testCase.verifyEmpty(s.EvaluationResults);
             testCase.verifyEqual(s.Metadata.tag, 'unit');
+        end
+
+        function testToStructIncludesRetainedEvaluationEvidence(testCase)
+            candidateTable = testCase.makeCandidateTable();
+            first = testCase.makeEvaluationResult([1 1], 1);
+            second = testCase.makeEvaluationResult([2 2], 2);
+
+            result = sbso.validation.ValidationResult( ...
+                'CandidateTable', candidateTable, ...
+                'EvaluationResults', {first, second});
+
+            s = result.toStruct();
+
+            testCase.verifyEqual(numel(s.EvaluationResults), 2);
+            testCase.verifyTrue(isstruct(s.EvaluationResults{1}));
+            testCase.verifyEqual(s.EvaluationResults{1}.evaluationId, 1);
+            testCase.verifyEqual(s.EvaluationResults{2}.batchId, "eval_2");
+        end
+
+        function testToTableRemainsCompact(testCase)
+            candidateTable = testCase.makeCandidateTable();
+            first = testCase.makeEvaluationResult([1 1], 1);
+            second = testCase.makeEvaluationResult([2 2], 2);
+
+            withoutEvidence = sbso.validation.ValidationResult( ...
+                'CandidateTable', candidateTable, ...
+                'SelectedCandidateIndex', 1);
+            withEvidence = sbso.validation.ValidationResult( ...
+                'CandidateTable', candidateTable, ...
+                'SelectedCandidateIndex', 1, ...
+                'EvaluationResults', {first, second});
+
+            testCase.verifyEqual( ...
+                withEvidence.toTable().Properties.VariableNames, ...
+                withoutEvidence.toTable().Properties.VariableNames);
+            testCase.verifyEqual(withEvidence.candidateTable(), ...
+                withoutEvidence.candidateTable());
         end
 
         function testInvalidSelectedIndexProducesNoSelectedSummary(testCase)
@@ -168,10 +228,28 @@ classdef testValidationResult < matlab.unittest.TestCase
                 'CandidateTable', 123));
 
             testCase.expectAnyError(@() sbso.validation.ValidationResult( ...
+                'EvaluationResults', {123}));
+
+            evaluationResult = testCase.makeEvaluationResult([1 1], 1);
+            testCase.expectAnyError(@() sbso.validation.ValidationResult( ...
+                'CandidateTable', testCase.makeCandidateTable(), ...
+                'EvaluationResults', {evaluationResult}));
+
+            testCase.expectAnyError(@() sbso.validation.ValidationResult( ...
                 'Metadata', 123));
 
             testCase.expectAnyError(@() sbso.validation.ValidationResult( ...
                 'UnknownOption', 1));
+        end
+
+
+        function testEvaluationResultAccessorRejectsMissingEvidence(testCase)
+            result = sbso.validation.ValidationResult();
+
+            testCase.verifyError(@() result.evaluationResult(0), ...
+                'SBSO:ValidationResult:InvalidCandidateIndex');
+            testCase.verifyError(@() result.evaluationResult(1), ...
+                'SBSO:ValidationResult:EvaluationResultNotFound');
         end
     end
 
@@ -191,6 +269,15 @@ classdef testValidationResult < matlab.unittest.TestCase
                     'ObjectiveHalfWidth', ...
                     'IsFeasible', ...
                     'MaxViolation'});
+        end
+
+        function result = makeEvaluationResult(~, x, evaluationId)
+            result = sbso.core.EvaluationResult( ...
+                'X', x, ...
+                'XKey', string(mat2str(x)), ...
+                'NumReplications', 1, ...
+                'EvaluationId', evaluationId, ...
+                'BatchId', "eval_" + string(evaluationId));
         end
 
         function expectAnyError(testCase, f)

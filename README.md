@@ -101,6 +101,8 @@ These checks are software-integrity and provenance safeguards. Distinct recorded
 
 The [noisyQuadratic](examples/noisyQuadratic) example provides solver-specific optimisation and validation workflows and a common five-solver conformance workflow.
 
+The [inventorySS](examples/inventorySS/README.md) example is an integer constrained stochastic inventory application with separate optimisation and validation workflows, a controlled RandomSearch--ArchiveBandSearch benchmark, and a literature-grounded external fixed-policy consistency check.
+
 The [ualbsFocusedStudy](examples/ualbsFocusedStudy) example contains the focused ABS--UALBS study definitions and read-only aggregation/reconstruction code. The archived empirical and derived evidence used for the study is intentionally distributed separately from the source repository and is not required for normal toolbox use.
 
 ## Testing

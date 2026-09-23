@@ -3,8 +3,9 @@ classdef ValidationResult
     %
     %   ValidationResult stores validation-phase estimates, feasibility
     %   diagnostics, budget usage, selected validated candidate information,
-    %   and metadata. It is intentionally passive: validation execution is
-    %   handled by sbso.validation.ValidationProtocol.
+    %   retained evaluation evidence, and metadata. It is intentionally
+    %   passive: validation execution is handled by
+    %   sbso.validation.ValidationProtocol.
 
     properties (SetAccess = private)
         ProtocolName
@@ -28,6 +29,7 @@ classdef ValidationResult
         SelectedMaxViolation
 
         CandidateTable
+        EvaluationResults
 
         Metadata
         CreatedAt
@@ -52,6 +54,7 @@ classdef ValidationResult
             %       TotalValidationReplications
             %       SelectedCandidateIndex
             %       CandidateTable
+            %       EvaluationResults
             %       Metadata
 
             options = sbso.validation.ValidationResult.parseConstructorInputs(varargin{:});
@@ -70,6 +73,8 @@ classdef ValidationResult
             obj.TotalValidationReplications = options.TotalValidationReplications;
 
             obj.CandidateTable = options.CandidateTable;
+            obj.EvaluationResults = options.EvaluationResults;
+            obj.validateEvaluationResultCount();
             obj.NumCandidatesValidated = height(obj.CandidateTable);
 
             obj.SelectedCandidateIndex = options.SelectedCandidateIndex;
@@ -130,6 +135,26 @@ classdef ValidationResult
             T = obj.CandidateTable;
         end
 
+        function result = evaluationResult(obj, candidateIndex)
+            %EVALUATIONRESULT Return retained evidence for one candidate.
+
+            if ~(isnumeric(candidateIndex) && isreal(candidateIndex) && ...
+                    isscalar(candidateIndex) && isfinite(candidateIndex) && ...
+                    candidateIndex >= 1 && ...
+                    floor(candidateIndex) == candidateIndex)
+                error('SBSO:ValidationResult:InvalidCandidateIndex', ...
+                    'candidateIndex must be a positive integer scalar.');
+            end
+
+            if candidateIndex > numel(obj.EvaluationResults)
+                error('SBSO:ValidationResult:EvaluationResultNotFound', ...
+                    'No retained EvaluationResult exists for candidate %d.', ...
+                    candidateIndex);
+            end
+
+            result = obj.EvaluationResults{candidateIndex};
+        end
+
         function s = toStruct(obj)
             %TOSTRUCT Convert result to scalar struct.
 
@@ -152,6 +177,7 @@ classdef ValidationResult
             s.SelectedIsFeasible = obj.SelectedIsFeasible;
             s.SelectedMaxViolation = obj.SelectedMaxViolation;
             s.CandidateTable = obj.CandidateTable;
+            s.EvaluationResults = obj.evaluationResultsToStruct();
             s.Metadata = obj.Metadata;
             s.CreatedAt = obj.CreatedAt;
             s.UpdatedAt = obj.UpdatedAt;
@@ -159,6 +185,26 @@ classdef ValidationResult
     end
 
     methods (Access = private)
+        function validateEvaluationResultCount(obj)
+            if isempty(obj.EvaluationResults)
+                return;
+            end
+
+            if numel(obj.EvaluationResults) ~= height(obj.CandidateTable)
+                error('SBSO:ValidationResult:EvaluationResultCountMismatch', ...
+                    ['EvaluationResults must contain one result per row of ', ...
+                     'CandidateTable.']);
+            end
+        end
+
+        function values = evaluationResultsToStruct(obj)
+            values = cell(size(obj.EvaluationResults));
+
+            for index = 1:numel(obj.EvaluationResults)
+                values{index} = obj.EvaluationResults{index}.toStruct();
+            end
+        end
+
         function obj = populateSelectedSummary(obj)
             obj.SelectedXKey = "";
             obj.SelectedObjectiveEstimate = NaN;
@@ -217,6 +263,7 @@ classdef ValidationResult
             options.TotalValidationReplications = 0;
             options.SelectedCandidateIndex = 0;
             options.CandidateTable = table();
+            options.EvaluationResults = {};
             options.Metadata = struct();
 
             if mod(numel(varargin), 2) ~= 0
@@ -278,6 +325,11 @@ classdef ValidationResult
                                 'CandidateTable must be a table.');
                         end
                         options.CandidateTable = value;
+
+                    case 'evaluationresults'
+                        options.EvaluationResults = ...
+                            sbso.validation.ValidationResult.validateEvaluationResults( ...
+                            value);
 
                     case 'metadata'
                         if ~isstruct(value)
@@ -355,6 +407,33 @@ classdef ValidationResult
             end
 
             value = double(value);
+        end
+
+        function results = validateEvaluationResults(value)
+            if isempty(value)
+                results = {};
+                return;
+            end
+
+            if isa(value, 'sbso.core.EvaluationResult')
+                value = num2cell(value);
+            end
+
+            if ~(iscell(value) && isvector(value))
+                error('SBSO:ValidationResult:InvalidEvaluationResults', ...
+                    ['EvaluationResults must be a vector cell array or ', ...
+                     'an array of sbso.core.EvaluationResult objects.']);
+            end
+
+            for index = 1:numel(value)
+                if ~isa(value{index}, 'sbso.core.EvaluationResult')
+                    error('SBSO:ValidationResult:InvalidEvaluationResults', ...
+                        ['Every EvaluationResults entry must be an ', ...
+                         'sbso.core.EvaluationResult object.']);
+                end
+            end
+
+            results = reshape(value, 1, []);
         end
 
         function id = makeId(prefix)
