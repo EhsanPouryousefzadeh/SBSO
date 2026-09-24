@@ -69,7 +69,7 @@ verifyTrue(testCase, isfile(info.RunsCSVFile));
 verifyEqual(testCase, info.SchemaVersion, ...
     "sbso-noisyQuadratic-common-workflow-conformance-evidence-v1");
 verifyEqual(testCase, info.ExperimentProtocolId, ...
-    "noisyQuadraticCommonWorkflowConformance_v1");
+    "noisyQuadraticCommonWorkflowConformance_v2");
 
 listing = dir(char(info.OutputDirectory));
 fileNames = string({listing(~[listing.isdir]).name});
@@ -109,7 +109,7 @@ verifyEqual(testCase, bundle.protocolTable, outputs.protocolTable);
 verifyEqual(testCase, ...
     bundle.solverContractTable, outputs.solverContractTable);
 verifyTrue(testCase, isequaln(bundle.runTable, outputs.runTable));
-verifyEqual(testCase, size(bundle.semanticRuns), [10 1]);
+verifyEqual(testCase, size(bundle.semanticRuns), [8 1]);
 
 localVerifyPlainData(testCase, bundle, 'evidenceBundle');
 end
@@ -119,7 +119,7 @@ outputs = testCase.TestData.Outputs;
 bundle = testCase.TestData.Bundle1;
 runs = outputs.runTable;
 
-for rowIndex = 1:10
+for rowIndex = 1:height(outputs.runTable)
     semantic = bundle.semanticRuns(rowIndex);
     raw = outputs.rawRuns(rowIndex);
 
@@ -246,8 +246,8 @@ runReference = outputs.runTable(:, localRunsCSVVariableNames());
 runsCSV = localReadCSVWithSchema(info.RunsCSVFile, runReference);
 
 verifyEqual(testCase, height(protocolCSV), 1);
-verifyEqual(testCase, height(contractsCSV), 5);
-verifyEqual(testCase, height(runsCSV), 10);
+verifyEqual(testCase, height(contractsCSV), 4);
+verifyEqual(testCase, height(runsCSV), 8);
 localVerifyCSVProjection(testCase, protocolCSV, outputs.protocolTable);
 localVerifyCSVProjection(testCase, ...
     contractsCSV, outputs.solverContractTable);
@@ -333,7 +333,6 @@ forbidden = [ ...
     "run_noisy_quadratic_archive_band_search("; ...
     "run_noisy_quadratic_spsa("; ...
     "run_noisy_quadratic_gaussian_process_bo("; ...
-    "run_noisy_quadratic_uncertainty_aware_lipschitz_band_search("; ...
     "sbso.algorithms."; ...
     "ValidationProtocol.validate("; ...
     "createEvaluationOracle("; ...

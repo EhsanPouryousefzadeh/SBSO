@@ -31,7 +31,6 @@ The current public release includes:
 - `ArchiveBandSearch`
 - `SPSA`
 - `GaussianProcessBO`
-- `UncertaintyAwareLipschitzBandSearch`
 
 Solver capabilities are heterogeneous; objective direction, constraint support, RNG requirements, and other restrictions are solver-specific. `GaussianProcessBO` wraps MathWorks `bayesopt` and requires Statistics and Machine Learning Toolbox.
 
@@ -48,11 +47,10 @@ Verified solver/decision-space capabilities are:
 | `ArchiveBandSearch` | `BoxSpace` and `IntegerBoxSpace`, including its existing stochastic-constraint and feasibility path |
 | `SPSA` | `BoxSpace` only |
 | `GaussianProcessBO` | `BoxSpace` only |
-| `UncertaintyAwareLipschitzBandSearch` | `BoxSpace` and `IntegerBoxSpace` for its existing unconstrained scalar-objective minimisation scope |
 
 For `IntegerBoxSpace`, `ArchiveBandSearch` uses exact uniform lattice sampling for global proposals, exact uniform lattice sampling over the intersected local integer box, and exact lattice identity. Its `no-eligible-candidate` status means that no eligible candidate was generated within the configured attempts; it is not a certificate of exhaustive lattice search.
 
-Integer decision support does not create new solver constraint capabilities. `ArchiveBandSearch` reuses its existing stochastic-constraint and feasibility path unchanged for integer decisions. `UncertaintyAwareLipschitzBandSearch` continues to reject constrained problems and uses fixed complete Monte Carlo evaluation batches.
+Integer decision support does not create new solver constraint capabilities. `ArchiveBandSearch` reuses its existing stochastic-constraint and feasibility path unchanged for integer decisions.
 
 ## Installation
 
@@ -63,7 +61,7 @@ addpath(fullfile(pwd, 'scripts'));
 setupPath;
 ```
 
-A formal minimum MATLAB release has not been established. See [Reproducibility](docs/REPRODUCIBILITY.md) for the recorded reference environment used by the archived focused study.
+A formal minimum MATLAB release has not been established. See [Reproducibility](docs/REPRODUCIBILITY.md) for current software-verification, RNG-provenance, and reproducibility guidance.
 
 ## Quick start
 
@@ -99,11 +97,9 @@ These checks are software-integrity and provenance safeguards. Distinct recorded
 
 ## Examples
 
-The [noisyQuadratic](examples/noisyQuadratic) example provides solver-specific optimisation and validation workflows and a common five-solver conformance workflow.
+The [noisyQuadratic](examples/noisyQuadratic) example provides solver-specific optimisation and validation workflows and a common four-solver conformance workflow.
 
 The [inventorySS](examples/inventorySS/README.md) example is an integer constrained stochastic inventory application with separate optimisation and validation workflows, a controlled RandomSearch--ArchiveBandSearch benchmark, and a literature-grounded external fixed-policy consistency check.
-
-The [ualbsFocusedStudy](examples/ualbsFocusedStudy) example contains the focused ABS--UALBS study definitions and read-only aggregation/reconstruction code. The archived empirical and derived evidence used for the study is intentionally distributed separately from the source repository and is not required for normal toolbox use.
 
 ## Testing
 
@@ -118,13 +114,11 @@ Assess the returned `matlab.unittest.TestResult` array for the checked-out revis
 
 ## Reproducibility
 
-Software-conformance checks, historical study provenance, external evidence-package requirements, and read-only reconstruction of the archived scientific tables are documented in [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
-
-The external study evidence package is not required to install or use SBSO.
+Software-verification procedures, RNG provenance, archive compatibility, and current reproducibility boundaries are documented in [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
 
 ## Scope and interpretation
 
-The current public release provides scalar-objective stochastic simulation optimisation with bounded continuous decision support through `BoxSpace` and bounded integer decision support through `IntegerBoxSpace`. It includes function-based stochastic simulators, sample-mean estimation, explicit evaluation archives and simulation-budget accounting, the five solvers listed above, and separate post-optimisation validation. Decision-space compatibility, constraint handling, and other capabilities are solver-specific as listed above.
+The current public release provides scalar-objective stochastic simulation optimisation with bounded continuous decision support through `BoxSpace` and bounded integer decision support through `IntegerBoxSpace`. It includes function-based stochastic simulators, sample-mean estimation, explicit evaluation archives and simulation-budget accounting, the four solvers listed above, and separate post-optimisation validation. Decision-space compatibility, constraint handling, and other capabilities are solver-specific as listed above.
 
 Simulation-based estimates remain subject to Monte Carlo uncertainty. SBSO does not claim deterministic global optimality, exact convergence, certified deterministic Lipschitz bounds, or universal solver superiority. Archive-based Lipschitz quantities and band scores used by the archive-search methods are heuristic acquisition quantities under Monte Carlo noise, not certified bounds or confidence statements.
 
