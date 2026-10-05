@@ -55,6 +55,23 @@ verifyTrue(testCase, isnan(T.ObjectiveHalfWidth));
 
 end
 
+function testMissingFeasibilityUsesUnconstrainedConvention(testCase)
+
+objectiveResult = sbso.estimation.MeanEstimator().estimate([1; 2; 3]);
+evaluationResult = sbso.core.EvaluationResult( ...
+    'X', [0.2 0.3], ...
+    'XKey', 'BoxSpace:0.2|0.3', ...
+    'ObjectiveResult', objectiveResult, ...
+    'EvaluationId', 3, ...
+    'BatchId', 'missing_feasibility');
+
+batch = sbso.archive.EvaluationBatch(evaluationResult);
+
+verifyTrue(testCase, batch.isFeasible());
+verifyEqual(testCase, batch.maxViolation(), 0, 'AbsTol', 0);
+
+end
+
 function testSingleReplicationConstraintUncertainty(testCase)
 
 objectiveResult = sbso.estimation.MeanEstimator().estimate(4.25);

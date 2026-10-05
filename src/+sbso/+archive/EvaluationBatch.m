@@ -479,24 +479,18 @@ classdef EvaluationBatch
         end
 
         function tf = extractIsFeasible(~, evaluationResult)
-            try
-                tf = evaluationResult.isFeasible();
-            catch
-                tf = true;
-            end
+            tf = evaluationResult.isFeasible();
 
-            if ~(islogical(tf) && isscalar(tf))
+            if isempty(tf)
+                tf = true;
+            elseif ~(islogical(tf) && isscalar(tf))
                 tf = logical(tf);
                 tf = tf(1);
             end
         end
 
         function value = extractMaxViolation(~, evaluationResult)
-            try
-                value = evaluationResult.maxViolation();
-            catch
-                value = 0;
-            end
+            value = evaluationResult.maxViolation();
 
             if isempty(value)
                 value = 0;
