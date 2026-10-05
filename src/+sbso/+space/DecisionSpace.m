@@ -1,8 +1,8 @@
 classdef (Abstract) DecisionSpace < handle
     %DECISIONSPACE Abstract deterministic decision-space interface.
-    %   First-release SBSO decision coordinates are real-valued. Concrete
-    %   spaces define their additional domain, projection, and encoding
-    %   requirements.
+    %   Decision-space implementations define admissible decision
+    %   coordinates and domain-specific sampling, projection, validation,
+    %   and encoding behaviour.
 
     methods (Abstract)
         tf = contains(obj, x)

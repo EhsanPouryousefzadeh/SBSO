@@ -11,9 +11,8 @@ classdef EvaluationOracle < handle
     %       feasibility auditing,
     %       evaluation-result construction.
     %
-    %   It is the only first-release component that should coordinate calls
-    %   to the simulator and statistical estimators. Optimisation algorithms
-    %   should call the oracle, not the user simulator directly.
+    %   Solvers obtain stochastic simulation evaluations through
+    %   EvaluationOracle rather than calling the user simulator directly.
     %
     %   The oracle evaluates one candidate decision x using N simulation
     %   replications and returns one sbso.core.EvaluationResult object.

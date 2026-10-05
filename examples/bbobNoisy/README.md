@@ -94,6 +94,7 @@ frozen protocol
   -> record validation and audit
   -> read-only reporting derivation
 ```
+
 ### Protocol and manifests
 
 The frozen Tier-C study definition and prospective record manifests are

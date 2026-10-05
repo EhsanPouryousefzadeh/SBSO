@@ -3,7 +3,7 @@ classdef testSPSA < matlab.mock.TestCase
 
     methods (Test)
         function testConstructorAndCanonicalOptions(testCase)
-            metadata = struct('purpose', 'Batch-S1-unit-test');
+            metadata = struct('purpose', 'spsa-unit-test');
 
             solver = sbso.algorithms.SPSA( ...
                 'Name', 'SPSA-test', ...
@@ -728,7 +728,7 @@ classdef testSPSA < matlab.mock.TestCase
         end
 
         function testResultMetadataPolicy(testCase)
-            userMetadata = struct('study', 'S1');
+            userMetadata = struct('study', 'metadata-propagation');
             problem = testCase.makeProblem( ...
                 0, 1, @(x, context) struct('objective', x(1).^2));
             solver = testCase.makeSolver( ...
@@ -736,7 +736,7 @@ classdef testSPSA < matlab.mock.TestCase
                 'MaxOptimisationReplications', 2);
             result = solver.solve(problem);
 
-            testCase.verifyEqual(result.Metadata.study, 'S1');
+            testCase.verifyEqual(result.Metadata.study, 'metadata-propagation');
             testCase.verifyEqual(result.Metadata.algorithmFamily, ...
                 "first-order-two-sided-SPSA");
             testCase.verifyEqual(result.Metadata.coordinateSystem, ...

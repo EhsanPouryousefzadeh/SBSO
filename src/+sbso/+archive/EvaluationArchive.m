@@ -117,8 +117,8 @@ classdef EvaluationArchive < handle
                     end
 
                     error('SBSO:EvaluationArchive:UnsupportedIncompatiblePolicy', ...
-                        ['Incompatible batch policy "%s" is not implemented ', ...
-                         'in the first release.'], obj.IncompatibleBatchPolicy);
+                        'Incompatible batch policy "%s" is not implemented.', ...
+                        obj.IncompatibleBatchPolicy);
                 end
 
                 obj.RecordMap(key) = record;
@@ -484,7 +484,7 @@ classdef EvaluationArchive < handle
 
             if ~any(policy == allowed)
                 error('SBSO:EvaluationArchive:InvalidIncompatibleBatchPolicy', ...
-                    'IncompatibleBatchPolicy must be "error" in the first release.');
+                    'IncompatibleBatchPolicy must be "error".');
             end
         end
 

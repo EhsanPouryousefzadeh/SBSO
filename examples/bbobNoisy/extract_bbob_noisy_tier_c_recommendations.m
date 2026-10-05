@@ -57,7 +57,7 @@ officialLedgerSHA256 = ...
     "A714B659B51838B33B635E468ABB9222CCE5EAD9382BD1FD86ADBAEFD7900CB8";
 if ledgerSHA256 ~= officialLedgerSHA256
     error('SBSO:BBOBNoisyTierC:InvalidFrozenLedgerSHA256', ...
-        'The supplied ledger SHA-256 is not the frozen D2.14 binding.');
+        'The supplied ledger SHA-256 is not the frozen optimisation-evidence binding.');
 end
 
 evidenceDirectory = localExistingDirectory(evidenceDirectory);

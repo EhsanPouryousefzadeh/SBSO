@@ -233,7 +233,7 @@ classdef ArchiveBandSearch < sbso.core.Solver
                 'Metadata', obj.resultMetadata()};
 
             if ~isempty(incumbentRecord)
-                resultArgs = [resultArgs, {'IncumbentRecord', incumbentRecord}]; 
+                resultArgs = [resultArgs, {'IncumbentRecord', incumbentRecord}];
             end
 
             result = obj.createSolverResult(resultArgs{:});
@@ -494,7 +494,7 @@ classdef ArchiveBandSearch < sbso.core.Solver
 
         function numReplications = replicationsForCandidate( ...
                 obj, archive, x, budget, space)
-            
+
 
             % Policy: allocate only full optimisation-time
             % evaluation batches. Partial terminal batches are deliberately
@@ -1003,7 +1003,7 @@ classdef ArchiveBandSearch < sbso.core.Solver
         end
 
         function tf = archiveContains(obj, archive, x, space)
-            
+
             tf = false;
 
             try
