@@ -101,6 +101,13 @@ The [noisyQuadratic](examples/noisyQuadratic) example provides solver-specific o
 
 The [inventorySS](examples/inventorySS/README.md) example is an integer constrained stochastic inventory application with separate optimisation and validation workflows, a controlled RandomSearch--ArchiveBandSearch benchmark, and a literature-grounded external fixed-policy consistency check.
 
+The [bbobNoisy](examples/bbobNoisy/README.md) example provides noisy BBOB
+problem construction, four lightweight solver-integration workflows, and the
+source implementation of the frozen finite-budget Tier-C optimisation,
+separate-validation, audit, and read-only reporting workflow. Generated
+Tier-C empirical evidence and publication outputs are maintained separately
+from the public source repository.
+
 ## Testing
 
 Run the unit and integration test suite from the repository root:

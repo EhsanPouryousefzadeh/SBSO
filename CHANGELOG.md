@@ -14,6 +14,13 @@ All notable public changes to the SBSO MATLAB Toolbox are documented in this fil
 - Added seed-derivation provenance to replication, evaluation, and archive compatibility metadata.
 - Made stream generator type and stream-delivery mode explicit archive compatibility fields while retaining global seed as non-key provenance.
 - Enforced real-valued decision coordinates, mapped responses, estimation inputs, feasibility quantities, and public statistical summaries.
+- Added finite-study RNG block allocation and preflight support for explicitly
+  bounded stochastic studies, with corresponding oracle-side seed-reuse
+  safeguards and provenance handling.
+
+- Extended `GaussianProcessBO` to retain contemporaneous historical
+  recommendation information required by checkpoint-based workflow
+  reconstruction.
 
 ### Added
 
@@ -41,3 +48,13 @@ All notable public changes to the SBSO MATLAB Toolbox are documented in this fil
   reporting workflows for separately maintained inventory evidence.
 - Unit and integration tests.
 - Public reproducibility documentation.
+- Noisy BBOB problem construction, stochastic observation laws, and
+  four solver-specific integration workflows.
+
+- Frozen BBOB-Noisy Tier-C protocol, optimisation and validation manifests,
+  finite-budget execution workflows, recommendation extraction, record
+  validation, evidence audits, and read-only endpoint/progress reporting
+  utilities.
+
+- Unit and integration coverage for finite-study RNG handling, noisy BBOB
+  construction and solver compatibility, and the Tier-C workflow.

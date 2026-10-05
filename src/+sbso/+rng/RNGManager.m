@@ -19,9 +19,10 @@ classdef RNGManager < handle
     %
     %   Seed modes:
     %
-    %   - "evaluation": seed depends on global seed, evaluation id,
-    %     replication index, scenario key, and protocol id. This is the
-    %     default independent-evaluation behaviour.
+    %   - "evaluation": hash-based derivations depend on global seed,
+    %     evaluation id, replication index, scenario key, and protocol id.
+    %     The finite-study derivation instead uses its explicit block
+    %     allocation and records GlobalSeed without using it arithmetically.
     %
     %   - "scenario": seed depends on global seed, replication index,
     %     scenario key, and protocol id, but not on evaluation id. This is
@@ -35,6 +36,10 @@ classdef RNGManager < handle
         UseStreams
         SeedMode
         SeedDerivationId
+        BlockStart
+        EvaluationIdBase
+        EvaluationCount
+        ReplicationStride
         Metadata
     end
 
@@ -50,12 +55,18 @@ classdef RNGManager < handle
             %       'UseStreams', useStreams, ...
             %       'SeedMode', seedMode, ...
             %       'SeedDerivationId', seedDerivationId, ...
+            %       'BlockStart', blockStart, ...
+            %       'EvaluationIdBase', evaluationIdBase, ...
+            %       'EvaluationCount', evaluationCount, ...
+            %       'ReplicationStride', replicationStride, ...
             %       'Metadata', metadata)
             %
             %   Inputs
             %   ------
             %   globalSeed : nonnegative integer scalar, optional
-            %       Top-level seed. If omitted, zero is used.
+            %       Top-level seed. If omitted, zero is used. It is retained
+            %       as provenance but does not contribute to seeds under
+            %       "finite-study-block-v1".
             %
             %   RNGProtocolId : char or scalar string, optional
             %       Identifier recorded in replication contexts.
@@ -74,7 +85,14 @@ classdef RNGManager < handle
             %   SeedDerivationId : char or scalar string, optional
             %       Seed-derivation implementation. The default is
             %       "corrected-exact-v2". "legacy-double-v1" is retained
-            %       only for historical replay.
+            %       only for historical replay. "finite-study-block-v1"
+            %       uses the explicit finite-block options below and does
+            %       not use GlobalSeed in its seed arithmetic.
+            %
+            %   BlockStart, EvaluationIdBase, EvaluationCount,
+            %   ReplicationStride : integer scalars
+            %       Required only for "finite-study-block-v1". They define
+            %       a contiguous collision-free finite allocation.
             %
             %   Metadata : struct, optional
             %       User-supplied random-number protocol metadata.
@@ -89,6 +107,10 @@ classdef RNGManager < handle
             obj.UseStreams = true;
             obj.SeedMode = "evaluation";
             obj.SeedDerivationId = "corrected-exact-v2";
+            obj.BlockStart = [];
+            obj.EvaluationIdBase = [];
+            obj.EvaluationCount = [];
+            obj.ReplicationStride = [];
             obj.Metadata = struct();
 
             if ~isempty(varargin)
@@ -121,6 +143,24 @@ classdef RNGManager < handle
                             obj.SeedDerivationId = ...
                                 obj.validateSeedDerivationId(optionValue);
 
+                        case 'blockstart'
+                            obj.BlockStart = obj.validateSeed( ...
+                                optionValue, 'BlockStart');
+
+                        case 'evaluationidbase'
+                            obj.EvaluationIdBase = ...
+                                obj.validateNonnegativeInteger( ...
+                                    optionValue, 'EvaluationIdBase');
+
+                        case 'evaluationcount'
+                            obj.EvaluationCount = obj.validatePositiveInteger( ...
+                                optionValue, 'EvaluationCount');
+
+                        case 'replicationstride'
+                            obj.ReplicationStride = ...
+                                obj.validatePositiveInteger( ...
+                                    optionValue, 'ReplicationStride');
+
                         case 'metadata'
                             obj.Metadata = obj.validateMetadata(optionValue);
 
@@ -130,6 +170,8 @@ classdef RNGManager < handle
                     end
                 end
             end
+
+            obj.validateDerivationConfiguration();
 
             if obj.SeedDerivationId == "legacy-double-v1"
                 warning('SBSO:RNGManager:LegacySeedDerivation', ...
@@ -208,6 +250,14 @@ classdef RNGManager < handle
             numReplications = obj.validateNonnegativeInteger( ...
                 numReplications, 'NumReplications');
 
+            if obj.SeedDerivationId == "finite-study-block-v1" && ...
+                    numReplications ~= obj.ReplicationStride
+                error('SBSO:RNGManager:FiniteBatchSizeMismatch', ...
+                    ['finite-study-block-v1 requires exactly %.0f ', ...
+                     'replications per evaluation.'], ...
+                    obj.ReplicationStride);
+            end
+
             if nargin < 4
                 scenarioKeys = [];
             end
@@ -229,7 +279,8 @@ classdef RNGManager < handle
                 contexts(r) = obj.createContext(evaluationId, r, key);
             end
 
-            if obj.SeedDerivationId == "corrected-exact-v2"
+            if ismember(obj.SeedDerivationId, ...
+                    ["corrected-exact-v2", "finite-study-block-v1"])
                 obj.rejectDuplicateSeeds(contexts, evaluationId);
             end
         end
@@ -249,6 +300,12 @@ classdef RNGManager < handle
                 scenarioKey = obj.defaultScenarioKey(replicationIndex);
             else
                 scenarioKey = obj.validateScalarText(scenarioKey, 'ScenarioKey');
+            end
+
+            if obj.SeedDerivationId == "finite-study-block-v1"
+                seed = obj.finiteStudySeed( ...
+                    evaluationId, replicationIndex, scenarioKey);
+                return;
             end
 
             switch char(obj.SeedMode)
@@ -300,6 +357,10 @@ classdef RNGManager < handle
             s.useStreams = obj.UseStreams;
             s.seedMode = obj.SeedMode;
             s.seedDerivationId = obj.SeedDerivationId;
+            s.blockStart = obj.BlockStart;
+            s.evaluationIdBase = obj.EvaluationIdBase;
+            s.evaluationCount = obj.EvaluationCount;
+            s.replicationStride = obj.ReplicationStride;
             s.metadata = obj.Metadata;
         end
     end
@@ -312,7 +373,96 @@ classdef RNGManager < handle
             metadata.useStreams = obj.UseStreams;
             metadata.seedMode = obj.SeedMode;
             metadata.seedDerivationId = obj.SeedDerivationId;
+            metadata.blockStart = obj.BlockStart;
+            metadata.evaluationIdBase = obj.EvaluationIdBase;
+            metadata.evaluationCount = obj.EvaluationCount;
+            metadata.replicationStride = obj.ReplicationStride;
             metadata.rngManagerMetadata = obj.Metadata;
+        end
+
+        function validateDerivationConfiguration(obj)
+            values = { ...
+                obj.BlockStart, ...
+                obj.EvaluationIdBase, ...
+                obj.EvaluationCount, ...
+                obj.ReplicationStride};
+            supplied = ~cellfun(@isempty, values);
+
+            if obj.SeedDerivationId ~= "finite-study-block-v1"
+                if any(supplied)
+                    error( ...
+                        'SBSO:RNGManager:UnexpectedFiniteBlockConfiguration', ...
+                        ['Finite-block options are valid only for ', ...
+                         'finite-study-block-v1.']);
+                end
+                return;
+            end
+
+            if ~all(supplied)
+                error('SBSO:RNGManager:MissingFiniteBlockConfiguration', ...
+                    ['finite-study-block-v1 requires BlockStart, ', ...
+                     'EvaluationIdBase, EvaluationCount, and ', ...
+                     'ReplicationStride.']);
+            end
+
+            if obj.SeedMode ~= "evaluation"
+                error('SBSO:RNGManager:FiniteStudyRequiresEvaluationMode', ...
+                    ['finite-study-block-v1 is valid only with ', ...
+                     'SeedMode "evaluation".']);
+            end
+
+            if obj.EvaluationCount - 1 > flintmax - obj.EvaluationIdBase
+                error('SBSO:RNGManager:FiniteBlockOverflow', ...
+                    'The finite-block evaluation range exceeds flintmax.');
+            end
+
+            availableSeeds = 2^32 - obj.BlockStart;
+            if obj.EvaluationCount > ...
+                    floor(availableSeeds / obj.ReplicationStride)
+                error('SBSO:RNGManager:FiniteBlockOverflow', ...
+                    ['The finite block extends beyond the supported ', ...
+                     '32-bit seed domain.']);
+            end
+        end
+
+        function seed = finiteStudySeed( ...
+                obj, evaluationId, replicationIndex, scenarioKey)
+            canonicalKey = obj.defaultScenarioKey(replicationIndex);
+            if scenarioKey ~= canonicalKey
+                error('SBSO:RNGManager:NoncanonicalFiniteScenarioKey', ...
+                    ['finite-study-block-v1 requires the canonical ', ...
+                     'replication scenario key %s.'], char(canonicalKey));
+            end
+
+            evaluationIdEnd = ...
+                obj.EvaluationIdBase + obj.EvaluationCount - 1;
+            if evaluationId < obj.EvaluationIdBase || ...
+                    evaluationId > evaluationIdEnd
+                error('SBSO:RNGManager:EvaluationOutsideFiniteBlock', ...
+                    ['EvaluationId must be in the configured finite-block ', ...
+                     'range [%.0f, %.0f].'], ...
+                    obj.EvaluationIdBase, evaluationIdEnd);
+            end
+
+            if replicationIndex > obj.ReplicationStride
+                error('SBSO:RNGManager:ReplicationOutsideFiniteBlock', ...
+                    ['ReplicationIndex must be in the configured ', ...
+                     'finite-block range [1, %.0f].'], ...
+                    obj.ReplicationStride);
+            end
+
+            evaluationOffset = ...
+                (evaluationId - obj.EvaluationIdBase) * ...
+                obj.ReplicationStride;
+            seed = obj.BlockStart + evaluationOffset + ...
+                replicationIndex - 1;
+
+            if seed < 0 || seed > 2^32 - 1 || ...
+                    ~isfinite(seed) || floor(seed) ~= seed
+                error('SBSO:RNGManager:FiniteSeedOverflow', ...
+                    ['Finite-study seed arithmetic produced a value ', ...
+                     'outside the supported 32-bit seed domain.']);
+            end
         end
 
         function rejectDuplicateSeeds(~, contexts, evaluationId)
@@ -432,12 +582,16 @@ classdef RNGManager < handle
         function derivationId = validateSeedDerivationId(obj, value)
             derivationId = lower(obj.validateScalarText( ...
                 value, 'SeedDerivationId'));
-            validIds = ["corrected-exact-v2", "legacy-double-v1"];
+            validIds = [ ...
+                "corrected-exact-v2", ...
+                "legacy-double-v1", ...
+                "finite-study-block-v1"];
 
             if ~ismember(derivationId, validIds)
                 error('SBSO:RNGManager:InvalidSeedDerivationId', ...
-                    ['SeedDerivationId must be "corrected-exact-v2" or ', ...
-                     '"legacy-double-v1".']);
+                    ['SeedDerivationId must be "corrected-exact-v2", ', ...
+                     '"legacy-double-v1", or ', ...
+                     '"finite-study-block-v1".']);
             end
         end
 

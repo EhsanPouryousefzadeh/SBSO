@@ -34,6 +34,21 @@ The derivation identity is recorded in replication and evaluation provenance and
 
 The corrected derivation maps context definitions into a 32-bit seed space. A correct deterministic mapping into that finite space cannot guarantee collision freedom for arbitrary inputs or large studies. Studies that predeclare independent contexts should therefore perform and retain an explicit full-study collision preflight before empirical execution; runtime detection remains a safeguard rather than a universal collision-freedom guarantee.
 
+### Finite-study RNG blocks
+
+For studies with a predeclared finite stochastic design, SBSO also provides
+explicit finite-study block allocation through `RNGManager` together with
+`preflightFiniteStudyRNGBlocks`. The mechanism is intended to make the
+declared allocation of finite replication blocks reproducible and
+preflight-checkable before empirical execution.
+
+The corresponding runtime and preflight checks are safeguards for the
+declared finite study. They do not establish statistical independence merely
+from distinct replication identities, and they do not convert a finite seed
+space into a universal collision-free construction for arbitrary studies.
+The study-specific protocol, allocation bounds, RNG provenance, and
+preflight outcome remain part of the reproducibility record.
+
 ### RNG archive compatibility
 
 Archive compatibility treats `RNGProtocolId`, `SeedMode`, `SeedDerivationId`, `StreamType`, and `UseStreams` as distinct parts of the declared random-number execution regime. Batches that differ in any of these fields are not pooled. Historical values are recovered only from recorded provenance; missing values remain unspecified and are not inferred from current defaults.
@@ -54,6 +69,19 @@ conformance = run_noisy_quadratic_common_workflow_conformance();
 ```
 
 This is software-conformance evidence for evaluation mediation, budget and archive accounting, validation separation, and normalised in-memory records. The associated [conformance](../tests/integration/testNoisyQuadraticCommonWorkflowConformance.m) and [export reconstruction](../tests/integration/testNoisyQuadraticCommonWorkflowConformanceExport.m) integration tests exercise those contracts. The executions are not empirical macro-replications and do not rank solver performance.
+
+### BBOB-Noisy Tier-C workflow
+
+The public
+[`examples/bbobNoisy`](../examples/bbobNoisy/README.md) directory contains
+the source implementation and retained tests for the frozen finite-budget
+Tier-C workflow. The workflow separates optimisation, recommendation
+extraction, post-optimisation validation, and read-only reporting.
+
+Generated optimisation and validation evidence is intentionally not stored in
+the public source repository. Reproducing an empirical study therefore
+requires the corresponding study evidence/configuration in addition to the
+checked-out source revision and MATLAB environment.
 
 ## Reproducibility boundaries
 

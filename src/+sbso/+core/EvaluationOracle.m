@@ -11,7 +11,7 @@ classdef EvaluationOracle < handle
     %       feasibility auditing,
     %       evaluation-result construction.
     %
-    %   It is the only component that should coordinate calls
+    %   It is the only first-release component that should coordinate calls
     %   to the simulator and statistical estimators. Optimisation algorithms
     %   should call the oracle, not the user simulator directly.
     %
@@ -462,7 +462,7 @@ classdef EvaluationOracle < handle
         end
 
         function assertNoSeedReuseAcrossEvaluations(obj, contexts, evaluationId)
-            if ~obj.usesIndependentCorrectedDerivation()
+            if ~obj.usesIndependentSeedDerivationWithReuseCheck()
                 return;
             end
 
@@ -484,7 +484,7 @@ classdef EvaluationOracle < handle
         end
 
         function recordSuccessfulEvaluationSeeds(obj, contexts, evaluationId)
-            if ~obj.usesIndependentCorrectedDerivation()
+            if ~obj.usesIndependentSeedDerivationWithReuseCheck()
                 return;
             end
 
@@ -496,9 +496,11 @@ classdef EvaluationOracle < handle
                 repmat(evaluationId, 1, numel(seeds))];
         end
 
-        function tf = usesIndependentCorrectedDerivation(obj)
-            tf = obj.RNGManager.SeedDerivationId == ...
-                    "corrected-exact-v2" && ...
+        function tf = usesIndependentSeedDerivationWithReuseCheck(obj)
+            checkedDerivations = [ ...
+                "corrected-exact-v2", "finite-study-block-v1"];
+            tf = ismember( ...
+                    obj.RNGManager.SeedDerivationId, checkedDerivations) && ...
                 obj.RNGManager.SeedMode == "evaluation";
         end
 
