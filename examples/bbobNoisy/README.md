@@ -4,10 +4,12 @@ This directory contains the SBSO implementation of the noisy BBOB example
 problems used to exercise continuous stochastic black-box optimisation and the
 frozen finite-budget Tier-C study workflow.
 
-The directory contains source and reproducibility code only. Generated
-optimisation records, validation records, aggregate result tables, publication
-figures, logs, evidence ledgers, and other empirical study outputs are not
-stored in the public source repository.
+The directory contains source code and reproducibility workflows, not the
+retained empirical study results. Generated optimisation and validation records,
+evidence ledgers, aggregate tables, publication figures, and execution logs are
+maintained separately from the public source repository. See the
+[repository reproducibility guide](../../docs/REPRODUCIBILITY.md) for evidence
+provenance and verification boundaries.
 
 ## Scope
 
@@ -22,15 +24,21 @@ The implemented frozen Tier-C protocol uses:
 - finite optimisation budgets defined by `B(D) = 64*min(D,10)`;
 - checkpoints at 25%, 50%, and 100% of the optimisation budget.
 
+The selected functions use Gaussian and uniform observation-noise laws. The
+implemented problem family supports additional configurations that are **not**
+part of this frozen Tier-C study; the protocol deliberately excludes the
+seldom-Cauchy cases.
+
 The protocol does not use cross-solver common random numbers. Equal
 macroreplication indices across solvers are identifiers only and are not
 paired stochastic observations.
 
 The prospective frozen study definition is implemented in
-`bbobNoisyTierCProtocol.m`.
-
-Constructing the protocol performs no optimisation, simulation, validation,
-persistence, or file operations.
+[`bbobNoisyTierCProtocol.m`](bbobNoisyTierCProtocol.m). Constructing this
+protocol performs no optimisation, simulation, validation, persistence, or
+file operations. Its prospective execution-status fields describe the frozen
+definition; they are **not** a record of completion of the separately retained
+empirical study.
 
 ## Problem implementation
 
@@ -52,17 +60,18 @@ through `sbso.core.EvaluationOracle`.
 
 ## Lightweight solver workflows
 
-Four small workflows are provided for integration testing and inspection:
+Four small workflows are provided for integration testing and inspection.
+Start MATLAB in the repository root before running:
 
 ```matlab
 addpath(fullfile(pwd, 'scripts'));
 setupPath;
 addpath(fullfile(pwd, 'examples', 'bbobNoisy'));
 
-rs   = run_bbob_noisy_random_search();
-abs  = run_bbob_noisy_archive_band_search();
-spsa = run_bbob_noisy_spsa();
-gpbo = run_bbob_noisy_gaussian_process_bo();
+rsResult   = run_bbob_noisy_random_search();
+absResult  = run_bbob_noisy_archive_band_search();
+spsaResult = run_bbob_noisy_spsa();
+gpboResult = run_bbob_noisy_gaussian_process_bo();
 ```
 
 These configurations are intentionally small smoke/integration workflows.
@@ -70,7 +79,9 @@ They produce optimisation-time provisional recommendations only and are not
 empirical solver-performance comparisons.
 
 `GaussianProcessBO` uses the MathWorks `bayesopt` backend and therefore
-requires Statistics and Machine Learning Toolbox.
+requires **Statistics and Machine Learning Toolbox**. The parallel Tier-C
+runners require **Parallel Computing Toolbox** (`parpool`, `parfor`); the
+serial runners do not require the parallel toolbox.
 
 The solver recommendation semantics are not artificially made identical.
 In the frozen Tier-C protocol:
@@ -105,7 +116,14 @@ implemented in:
 - `bbobNoisyTierCValidationManifest.m`
 
 These files define the study configuration and expected record structure.
-They do not themselves execute optimisation or validation.
+They do not themselves execute optimisation or validation. For an inspection
+that does not run experiments, use:
+
+```matlab
+protocol = bbobNoisyTierCProtocol();
+protocol.Optimisation.OfficialRunCount
+protocol.Validation.OfficialRecordCount
+```
 
 ### Optimisation execution
 
@@ -117,7 +135,10 @@ The finite-budget optimisation workflow is implemented by:
 
 All stochastic evaluations remain mediated through the SBSO evaluation
 architecture. The optimisation stage produces provisional recommendations and
-optimisation-time evidence only.
+optimisation-time evidence only. The full-study execution functions require
+an **absolute output directory outside the repository**; they are not
+lightweight examples and should not be run merely to regenerate manuscript
+figures or tables.
 
 ### Recommendation extraction
 
@@ -144,11 +165,14 @@ The predefined longitudinal subset contains functions `101`, `105`, `113`,
 and `129` at dimensions `2`, `10`, and `40`. Recommendations recorded at the
 25% and 50% optimisation-budget checkpoints are assessed using 4,096
 validation replications. The 100% checkpoint reuses the corresponding
-endpoint validation result based on 8,192 replications.
+endpoint validation result based on 8,192 replications; it does not generate
+an additional validation record.
 
-Validation is a separate post-optimisation evidence stage. Validation
-observations are not fed back into the completed optimisation search,
-archive, trace, recommendation, or simulation-effort accounting.
+Validation is a separate post-optimisation evidence stage with its own
+replication allowance. Validation observations are not fed back into the
+completed optimisation search, archive, trace, recommendation, or optimisation
+simulation-effort accounting. Separate evaluation stages or recorded seeds
+alone do not prove statistical independence.
 
 ### Record checking and audits
 
@@ -179,13 +203,29 @@ The principal reported metric is the validated reference-value gap
 Delta_val = ValidatedMean - FOpt
 ```
 
-where smaller values indicate smaller validated reference-value gaps for the
-corresponding BBOB problem instance.
+where `FOpt` is the instance-specific reference value and smaller values
+indicate smaller validated reference-value gaps for the corresponding problem
+instance. Gaps are **not normalised across functions or dimensions**.
 
-Reporting retains the structural instance as an explicit aggregation level.
-The five structural instances are not replaced by a homogeneous pool of the
-three stochastic optimisation macroreplications associated with each
-instance.
+For each function–dimension–solver condition, the reporting first summarises
+the three stochastic optimisation macroreplications **within each structural
+instance**, then averages the five instance-level mean gaps with equal weight.
+The instance min–max range is descriptive, not a confidence interval. The
+15 observations must not be treated as one homogeneous sample, and equal
+macroreplication indices across solvers do not constitute stochastic pairing.
+
+### Frozen study scale
+
+| Evidence stage | Records or runs | Accounted simulation replications |
+| --- | ---: | ---: |
+| Finite-budget optimisation | 2,880 runs | 1,228,800 |
+| Endpoint validation | 2,880 records | 23,592,960 |
+| Intermediate checkpoint validation | 1,440 records | 5,898,240 |
+| **Total separate validation** | **4,320 records** | **29,491,200** |
+
+These are design and retained-evidence counts, not results of a new execution
+when reading this README. The intermediate records cover 25% and 50%
+checkpoints only; the endpoint assessment also serves the 100% checkpoint.
 
 ## Interpretation boundary
 
@@ -201,6 +241,11 @@ Archive-based Lipschitz quantities and band scores are heuristic acquisition
 quantities under Monte Carlo noise rather than certified deterministic bounds
 or confidence statements.
 
-Generated Tier-C optimisation records, validation records, aggregate result
-tables, publication figures, logs, evidence ledgers, and other empirical
-study outputs are maintained separately from the public software source tree.
+The retained Tier-C evidence includes optimisation and validation manifests
+and auditable optimisation/validation ledgers, including
+`D2.14_FINAL_optimisation_evidence_ledger.csv` and
+`D2.15_FINAL_validation_evidence_ledger.csv`. Those records and the derived
+publication assets are **not** part of this source checkout; external evidence
+packages must be checked against their manifests and integrity hashes before
+being used for publication reporting. The availability of source workflows is
+not, by itself, proof of replaying the frozen study.

@@ -1,4 +1,4 @@
-# inventorySS example
+# Periodic-Review (s,S) Inventory Example
 
 ## Purpose
 
@@ -14,7 +14,7 @@ The complete model, event chronology, cost definition, service response, and
 finite-horizon conventions are defined in
 [PROBLEM_SPECIFICATION.md](PROBLEM_SPECIFICATION.md).
 
-The policy is represented as \((s,Q)\), with \(S=s+Q\), and both decision
+The policy is represented as $(s,Q)$, with $S=s+Q$, and both decision
 variables are integer-valued. The stochastic objective is expected total cost
 per period. The constraint limits the expected demand-weighted unmet-demand
 fraction, equivalently imposing a fill-rate-related requirement. Each Monte
@@ -31,8 +31,9 @@ The example provides workflows with distinct scientific purposes:
 2. [ArchiveBandSearch](run_inventory_ss_archive_band_search.m) performs one
    constrained archive-band search run.
 3. The [controlled RS--ABS benchmark](run_inventory_ss_full_benchmark.m)
-   executes paired macro-replications and separate validation for aggregate
-   comparison.
+   executes index-matched RS–ABS macroreplication runs with separate
+   post-optimisation validation for descriptive aggregate comparison.
+   These runs do not use a cross-solver common-random-number design.
 4. The
    [published-reference consistency study](run_inventory_ss_published_reference_check.m)
    evaluates three fixed literature policies without running an SBSO solver.
@@ -60,6 +61,14 @@ the 40 recommendations were feasible under separate validation. Pairwise
 solver differences were heterogeneous. These results do not establish general
 superiority of either solver.
 
+Each solver run uses 250 optimisation replications; the 40 runs therefore
+account for 10,000 optimisation replications. Each recommendation receives
+200 additional validation replications (8,000 in total). Only 18 of the 20
+index-matched RS--ABS comparisons meet the validation-feasibility eligibility
+rule. Index matching does not produce paired stochastic observations or
+justify paired statistical inference; no cross-solver common random numbers
+were used.
+
 ## Published-reference consistency study
 
 The published reference is:
@@ -70,18 +79,21 @@ The published reference is:
 > DOI: [10.1016/j.ejor.2009.05.002](https://doi.org/10.1016/j.ejor.2009.05.002).
 
 The comparison uses the three distinct DOE-Kri-MP policies reported for the
-fixed-\(m=10\) inventory experiment across the ten published
+fixed-$m=10$ inventory experiment across the ten published
 macro-replications:
 
-- R1: \((s,Q)=(1043,70)\)
-- R2: \((s,Q)=(1057,41)\)
-- R3: \((s,Q)=(1046,59)\)
+- R1: $(s,Q)=(1043,70)$
+- R2: $(s,Q)=(1057,41)$
+- R3: $(s,Q)=(1046,59)$
 
 The policies are fixed before SBSO evaluation, and the study performs no SBSO
 optimisation. Each policy is evaluated using 10 Monte Carlo replications of
 30,000 periods under the frozen RNG protocol. For all three policies, the
 published total-cost and stockout values fall within the corresponding SBSO
-95% Monte Carlo intervals.
+95% Monte Carlo intervals. The SBSO response is the demand-weighted
+unmet-demand fraction; the cited study calls its published demand-based
+service measure a "stockout rate". The comparison retains these source-specific
+terms rather than asserting identical simulator implementations.
 
 This is descriptive external numerical consistency only. It is not:
 
@@ -92,6 +104,23 @@ This is descriptive external numerical consistency only. It is not:
 - proof of simulator correctness;
 - evidence of solver superiority; or
 - proof that the published policies are true optima.
+
+## Run a single optimisation example
+
+From the repository root, run the following in MATLAB:
+
+```matlab
+addpath(fullfile(pwd, 'scripts'));
+setupPath;
+addpath(fullfile(pwd, 'examples', 'inventorySS'));
+outputs = run_inventory_ss_random_search();
+```
+
+This runs one optimisation workflow and returns provisional search evidence;
+it does not perform separate validation or reproduce the frozen benchmark.
+The complete benchmark and fixed-policy reference runners execute new
+stochastic work and require a clean Git worktree. They should not be run
+while documentation changes are uncommitted.
 
 ## Publication reporting
 
@@ -113,5 +142,7 @@ execution.
 Versioned empirical evidence and derived publication artifacts are maintained
 separately from each other and from the source repository. Reporting treats the
 primary empirical evidence as a read-only input and must not modify or replace
-it. Generated publication artifacts remain derived reporting assets rather
-than primary stochastic evidence.
+it. The retained packages are identified as `SBSO-inventorySS-benchmark-v1`
+and `SBSO-inventorySS-published-reference-v1`; these evidence packages are
+separate from the Git source checkout. Generated publication artifacts remain
+derived reporting assets rather than primary stochastic evidence.
