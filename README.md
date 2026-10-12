@@ -22,7 +22,7 @@ After optimisation:
 
 ## Implemented solvers and supported scope
 
-The inspected source provides four solvers and two bounded decision-space classes: `sbso.space.BoxSpace` (continuous) and `sbso.space.IntegerBoxSpace` (integer, including singleton coordinates).
+SBSO provides four implemented solvers and two bounded decision-space classes: `sbso.space.BoxSpace` (continuous) and `sbso.space.IntegerBoxSpace` (integer, including singleton coordinates).
 
 | Solver | Decision space and objective sense | Stochastic constraints | Implementation and recommendation boundary |
 | --- | --- | --- | --- |
@@ -34,8 +34,6 @@ The inspected source provides four solvers and two bounded decision-space classe
 `GaussianProcessBO` requires **Statistics and Machine Learning Toolbox** for `bayesopt`. It is an integration with the MathWorks backend, not an SBSO-native Gaussian-process optimiser. Other solver-specific requirements are documented in the corresponding source and examples.
 
 ABS is a **researcher-defined solver-integration case study**: it demonstrates how accumulated SBSO evidence can inform an independently specified acquisition and candidate-generation mechanism. Its archive-derived spatial parameters and bands are not certified Lipschitz constants, confidence intervals, or deterministic bounds on the unknown expected objective. Integer ABS proposals use direct lattice sampling, including within the intersected local integer box; a `no-eligible-candidate` termination is not proof of exhaustive search.
-
-An uncertainty-aware Lipschitz-band-search (UALBS) extension is **not one of the four implemented public solver classes in this inspected repository snapshot**. Any separately distributed ABS--UALBS study should not be interpreted as functionality included in this toolbox checkout.
 
 ## Installation
 
@@ -49,6 +47,8 @@ setupPath;
 A formal minimum MATLAB version has not been established. The retained reference regression was executed with **MATLAB R2026a Update 4**; this is a tested environment, not a minimum-version requirement. See [Reproducibility](docs/REPRODUCIBILITY.md) for environment, RNG, and verification qualifications.
 
 ## Quick start: optimisation followed by validation
+
+New to SBSO? Follow the [step-by-step Getting Started guide](docs/GETTING_STARTED.md) to run your first stochastic optimisation, assess the recommendation using separate post-optimisation validation, and connect your own simulation model.
 
 The noisy-quadratic example performs a `RandomSearch` optimisation and then evaluates its recommendation using separate post-optimisation evidence:
 
@@ -80,7 +80,7 @@ These checks do **not** establish complete simulator equivalence, identical dist
 
 - [**noisyQuadratic**](examples/noisyQuadratic): solver-specific optimisation/validation examples and a four-solver workflow-conformance check. These exercise software responsibilities; they are not comparative performance evidence.
 - [**inventorySS**](examples/inventorySS/README.md): constrained integer inventory workflows, a descriptive RandomSearch--ArchiveBandSearch study, and a fixed-policy numerical-consistency comparison with published values. The manuscript reports **40 optimisation-time estimated-feasible recommendations** and **38 validation-time feasible classifications**. Index-matched RS--ABS runs are **not paired stochastic observations** or a cross-solver common-random-number experiment.
-- [**bbobNoisy**](examples/bbobNoisy/README.md): noisy BBOB problem implementations, four solver-integration examples, and the frozen finite-budget Tier-C workflow for optimisation, separate validation, evidence auditing, and read-only reporting. The V4 study comprises **2,880 optimisation runs** and **4,320 validation records**, with descriptive results under its specified protocol.
+- [**bbobNoisy**](examples/bbobNoisy/README.md): noisy BBOB problem implementations, four solver-integration examples, and the frozen finite-budget Tier-C workflow for optimisation, separate validation, evidence auditing, and read-only reporting. The retained Tier-C study comprises **2,880 optimisation runs** and **4,320 validation records**, with descriptive results under its specified protocol.
 
 **Source code is not the retained empirical evidence.** The manuscript's frozen study outputs, validation records, reporting summaries, and publication derivatives are maintained separately from this repository checkout. Having an example or reporting script available does not establish that a particular empirical run was reproduced. See the example documentation and [Reproducibility](docs/REPRODUCIBILITY.md) for the distinction between running workflows and checking retained evidence.
 
