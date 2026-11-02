@@ -93,8 +93,9 @@ classdef ArchiveRecord
             %
             %   record = record.addBatch(batch)
             %
-            %   The new batch must have the same XKey and CompatibilityKey
-            %   as the record. Otherwise, pooling is rejected.
+            %   The new batch must have exactly the same decision, matching
+            %   keys, and compatible mandatory evidence metadata. Recorded
+            %   stochastic evidence must not overlap existing batches.
 
             batch = obj.asEvaluationBatch(batch);
 
@@ -313,15 +314,15 @@ classdef ArchiveRecord
         end
 
         function validateCompatibleBatch(obj, batch)
-            if string(batch.XKey) ~= string(obj.XKey)
+            if string(batch.XKey) ~= string(obj.XKey) || ~isequal(batch.X, obj.X)
                 error('SBSO:ArchiveRecord:XKeyMismatch', ...
-                    'Cannot add a batch with a different XKey to this archive record.');
+                    'Cannot add a batch with a different decision or XKey to this archive record.');
             end
 
-            if string(batch.CompatibilityKey) ~= string(obj.CompatibilityKey)
+            if ~obj.Batches{1}.isCompatibleWith(batch)
                 error('SBSO:ArchiveRecord:CompatibilityMismatch', ...
-                    ['Cannot pool this batch because its compatibility key differs ', ...
-                     'from the archive record compatibility key.']);
+                    ['Cannot pool this batch because its compatibility key or ', ...
+                     'evidence metadata differs or required thresholds are not recorded.']);
             end
 
             obj.validateNonoverlappingStochasticEvidence(batch);
@@ -506,6 +507,7 @@ classdef ArchiveRecord
                 'HalfWidth', pooledHalfWidth, ...
                 'NumReplications', n, ...
                 'ConfidenceLevel', confidenceLevel, ...
+                'DegreesFreedom', n - 1, ...
                 'SufficientStatistics', sufficientStatistics, ...
                 'EstimatorMetadata', metadata);
         end
@@ -559,15 +561,9 @@ classdef ArchiveRecord
         end
 
         function tValue = studentTQuantile(~, probability, degreesOfFreedom)
-            if exist('tinv', 'file') == 2
-                tValue = tinv(probability, degreesOfFreedom);
-            else
-                % If Statistics and Machine Learning Toolbox is unavailable,
-                % use a normal-quantile approximation. For finite degrees of
-                % freedom this can understate the Student-t half-width; the
-                % discrepancy decreases as the degrees of freedom increase.
-                tValue = sqrt(2) .* erfinv(2 .* probability - 1);
-            end
+            z = betaincinv( ...
+                2 * (1 - probability), degreesOfFreedom / 2, 0.5);
+            tValue = sqrt(degreesOfFreedom * (1 - z) / z);
         end
 
         function feasibilityResult = recomputeFeasibilityResult(obj, prototypeBatch)
@@ -590,8 +586,6 @@ classdef ArchiveRecord
 
             oldEstimates = obj.rowVector(prototype.ConstraintEstimates, ...
                 'prototype constraint estimate');
-            oldMargins = obj.rowVector(prototype.ConstraintMargins, ...
-                'prototype constraint margin');
 
             if numel(estimates) ~= numel(oldEstimates)
                 error('SBSO:ArchiveRecord:FeasibilityDimensionMismatch', ...
@@ -599,15 +593,14 @@ classdef ArchiveRecord
             end
 
             rule = string(prototype.FeasibilityRule);
+            tolerance = prototypeBatch.feasibilityTolerance();
 
             if strcmpi(rule, "uncertainty-aware")
-                oldHalfWidth = obj.rowVector(prototypeBatch.ConstraintResult.HalfWidth, ...
-                    'prototype constraint half-width');
-                tolerance = oldEstimates + oldHalfWidth + oldMargins;
                 adjustedEstimate = estimates + halfWidth;
+                halfWidthUsed = halfWidth;
             else
-                tolerance = oldEstimates + oldMargins;
                 adjustedEstimate = estimates;
+                halfWidthUsed = zeros(size(estimates));
             end
 
             margins = tolerance - adjustedEstimate;
@@ -622,6 +615,10 @@ classdef ArchiveRecord
                 'FeasibilityRule', rule, ...
                 'ConstraintNames', prototype.ConstraintNames, ...
                 'Diagnostics', struct( ...
+                    'rule', rule, ...
+                    'tolerance', tolerance, ...
+                    'adjustedConstraintEstimates', adjustedEstimate, ...
+                    'halfWidthUsed', halfWidthUsed, ...
                     'source', "ArchiveRecord pooled feasibility recomputation", ...
                     'compatibilityKey', obj.CompatibilityKey));
         end

@@ -36,9 +36,6 @@ function testMatrixEstimate(testCase)
 end
 
 function testKnownStudentTConfidenceSummary(testCase)
-    assumeTrue(testCase, ...
-        exist('tinv', 'file') == 2 || exist('tinv', 'file') == 6, ...
-        'Student-t quantile support is required for this test.');
     estimator = sbso.estimation.MeanEstimator('ConfidenceLevel', 0.50);
 
     result = estimator.estimate([1; 3]);
@@ -72,6 +69,23 @@ function testSingleReplication(testCase)
     verifyTrue(testCase, isnan(result.HalfWidth));
     verifyEqual(testCase, result.NumReplications, 1);
     verifyEqual(testCase, result.DegreesFreedom, 0);
+end
+
+function testSingleMultivariateReplication(testCase)
+    observations = [1 4 10];
+    result = sbso.estimation.MeanEstimator().estimate(observations);
+
+    verifyEqual(testCase, result.Estimate, observations);
+    verifyEqual(testCase, result.NumReplications, 1);
+    verifyEqual(testCase, result.numOutputs(), 3);
+    verifyEqual(testCase, result.DegreesFreedom, 0);
+    verifyTrue(testCase, all(isnan(result.Variance)));
+    verifyTrue(testCase, all(isnan(result.StandardError)));
+    verifyTrue(testCase, all(isnan(result.HalfWidth)));
+    verifyEqual(testCase, result.SufficientStatistics.sum, observations);
+    verifyEqual(testCase, result.SufficientStatistics.sumSquares, [1 16 100]);
+    verifyEqual(testCase, result.SufficientStatistics.numReplications, 1);
+    verifyEqual(testCase, result.SufficientStatistics.numOutputs, 3);
 end
 
 function testCustomConfidenceLevel(testCase)

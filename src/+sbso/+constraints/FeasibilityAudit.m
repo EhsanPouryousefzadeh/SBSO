@@ -1,23 +1,30 @@
 classdef FeasibilityAudit
     %FEASIBILITYAUDIT Feasibility assessment for estimated constraints.
     %
-    %   FeasibilityAudit converts estimated simulator-derived constraints
-    %   into feasibility diagnostics. It assumes the canonical upper-bound
-    %   constraint convention:
+    %   FeasibilityAudit converts estimated simulator-derived constraint
+    %   residuals into feasibility diagnostics. Constraints follow the
+    %   canonical convention:
     %
-    %       g_j(x) <= tolerance_j.
+    %       g_j(x) <= 0.
+    %
+    %   A physical constraint r_j(x) <= b_j can be represented by mapping
+    %   it through ConstraintMap to the residual g_j(x) = r_j(x) - b_j.
+    %   Estimated constraint quantities therefore refer to this residual.
+    %   Tolerance is a finite, nonnegative allowance epsilon_j, applied as
+    %   g_j(x) <= epsilon_j. It defaults to 0 and may be scalar or have one
+    %   value per constraint.
     %
     %   The audit supports two rules:
     %
     %   1. "point-estimate"
     %      Feasibility is assessed using estimated constraint values:
     %
-    %          ghat_j <= tolerance_j.
+    %          ghat_j <= epsilon_j.
     %
     %   2. "uncertainty-aware"
     %      Feasibility is assessed using an upper uncertainty margin:
     %
-    %          ghat_j + halfWidth_j <= tolerance_j.
+    %          ghat_j + halfWidth_j <= epsilon_j.
     %
     %   FeasibilityAudit does not estimate constraints, run simulations,
     %   apply penalties, update archives, or select optimisation candidates.
@@ -54,7 +61,8 @@ classdef FeasibilityAudit
             %       'Metadata', metadata)
             %
             %   Rule defaults to "point-estimate".
-            %   Tolerance defaults to 0 and may be scalar or vector-valued.
+            %   Tolerance defaults to 0 and must be a finite, nonnegative
+            %   numeric scalar or vector.
 
             obj.Rule = "point-estimate";
             obj.Tolerance = 0;
@@ -112,15 +120,15 @@ classdef FeasibilityAudit
             %   Inputs
             %   ------
             %   constraintEstimates : numeric vector
-            %       Estimated constraint values under the convention
-            %       g_j(x) <= tolerance_j.
+            %       Estimated values of the mapped residuals g_j(x).
             %
             %   HalfWidth : numeric vector, optional
             %       Nonnegative uncertainty half-widths. Required when the
             %       selected rule is "uncertainty-aware".
             %
             %   Tolerance : numeric scalar or vector, optional
-            %       Overrides the audit object's stored tolerance.
+            %       Finite, nonnegative allowance that overrides the audit
+            %       object's stored tolerance.
             %
             %   Rule : char or string, optional
             %       Overrides the audit object's stored rule.

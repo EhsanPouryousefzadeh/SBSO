@@ -236,6 +236,30 @@ classdef testArchiveBandSearch < matlab.unittest.TestCase
             testCase.verifyTrue(any(archiveTable.TotalReplications == 6));
         end
 
+        function testDistinctNearbyDecisionsHaveSeparateReplicationCounts(testCase)
+            problem = testCase.makeUnconstrainedProblem("minimize");
+
+            solver = sbso.algorithms.ArchiveBandSearch( ...
+                'NumCandidates', 2, ...
+                'NumInitialCandidates', 2, ...
+                'NumReplicationsPerCandidate', 1, ...
+                'AllowReevaluation', true, ...
+                'MaxReplicationsPerPoint', 1, ...
+                'DuplicateTolerance', 10, ...
+                'MaxCandidateGenerationAttempts', 5, ...
+                'CandidateSeed', 123);
+
+            result = solver.solve(problem);
+            archiveTable = result.archiveTable();
+
+            testCase.verifyEqual(string(result.TerminationStatus), "completed");
+            testCase.verifyEqual(result.NumCandidateEvaluations, 2);
+            testCase.verifyEqual(result.NumReplications, 2);
+            testCase.verifyEqual(height(archiveTable), 2);
+            testCase.verifyEqual(numel(unique(string(archiveTable.XKey))), 2);
+            testCase.verifyEqual(archiveTable.TotalReplications, ones(2, 1));
+        end
+
         function testDeterministicCandidateSeed(testCase)
             problem1 = testCase.makeUnconstrainedProblem("minimize");
             problem2 = testCase.makeUnconstrainedProblem("minimize");

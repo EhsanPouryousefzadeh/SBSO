@@ -70,7 +70,7 @@ See the [example entry point](examples/noisyQuadratic/run_noisy_quadratic_random
 
 ## Archive compatibility and separate validation
 
-Archive accumulation is **conditional**, not automatic whenever decisions have the same coordinates. Admission requires matching decision and compatibility keys, subject to encoded evaluation, estimation, simulator, mapping, and RNG metadata. Caller-supplied explicit compatibility keys can override the default key; the caller remains responsible for substantively valid pooling. Admitted batches contribute via replication counts, sample means, and sample variances, with feasibility recomputed where applicable. When replication contexts are retained, detectable overlap of recorded stochastic evidence is rejected.
+Archive accumulation is **conditional**, not automatic whenever decisions have the same coordinates. Admission requires exact decision identity and compatibility of the recorded simulator, estimator, output mapping, RNG regime, and feasibility specification. Caller-supplied compatibility keys may provide additional grouping information but **cannot override mandatory evidence-compatibility checks**. Incompatible or insufficiently documented batches must not be silently pooled. Admitted batches contribute via replication counts, sample means, and sample variances, with feasibility recomputed where applicable. When replication contexts are retained, detectable overlap of recorded stochastic evidence is rejected.
 
 These checks do **not** establish complete simulator equivalence, identical distribution, or statistical independence. Hidden simulator state and missing replication contexts may limit what the archive can verify.
 

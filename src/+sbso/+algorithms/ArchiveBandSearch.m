@@ -49,6 +49,45 @@ classdef ArchiveBandSearch < sbso.core.Solver
     %       MaxCandidateGenerationAttempts
     %       IncumbentRule
     %
+    %   Constraint and selection semantics:
+    %
+    %   Constraints are represented by mapped residuals. Consistently
+    %   multiplying a residual, its tolerance, and any uncertainty half-width
+    %   by the same positive factor preserves its feasibility decision in
+    %   exact arithmetic. Component violations retain the residual units, so
+    %   the stored maximum violation, archive ordering, and spatial acquisition
+    %   can depend on unequal constraint scaling. The solver does not normalise
+    %   residuals automatically; heterogeneous constraints should use
+    %   scientifically meaningful and commensurate residual scales.
+    %
+    %   With IncumbentRule set to "least-violating", archived decisions and
+    %   the final recommendation are ordered lexicographically by stored
+    %   maximum estimated violation, objective estimate in the solver's
+    %   minimisation orientation, and archive insertion order. Under
+    %   "feasible-min-objective", feasible decisions are ordered by objective;
+    %   an allowed infeasible fallback is ordered by recorded maximum violation
+    %   and objective. These rules act on finite-sample stored estimates, not
+    %   unknown true constraint values or total violation.
+    %
+    %   Spatial candidate acquisition instead uses a scalar heuristic derived
+    %   from archived quantities. Its objective perturbation under
+    %   "least-violating" is not a strict lexicographic tie-breaker, and it does
+    %   not directly evaluate the unknown violation of unevaluated candidates.
+    %   Optimisation-time rankings do not replace separate validation-time
+    %   performance assessment.
+    %
+    %   Computational cost:
+    %
+    %   For n distinct archived decisions in d dimensions and a candidate pool
+    %   of size m, one guided acquisition evaluation uses Theta(n^2*d)
+    %   arithmetic for pairwise empirical slopes and Theta(m*n*d) arithmetic
+    %   for candidate scoring. Candidate generation can also materialise and
+    %   sort archive data repeatedly. With G guided evaluations and an archive
+    %   that grows linearly with G, the cumulative pairwise contribution is
+    %   Theta(G^3*d). These solver-side costs can become material when
+    %   simulations are inexpensive; the baseline targets finite candidate
+    %   pools and practical archive sizes.
+    %
     %   Notes:
     %
     %   - This is a baseline stochastic derivative-free search method, not a
@@ -58,6 +97,10 @@ classdef ArchiveBandSearch < sbso.core.Solver
     %   - The lower and upper bands used by the acquisition score are
     %     algorithmic search scores under Monte Carlo noise, not deterministic
     %     guarantees on the true expected objective.
+    %   - The empirical envelopes need not be mutually consistent. If a lower
+    %     value exceeds its corresponding upper value, the exploration width
+    %     is clamped to zero without repairing the underlying envelopes; the
+    %     resulting score remains a heuristic candidate-ranking quantity.
     %   - For decision spaces exposing finite lower and upper bounds, local
     %     candidates are generated in a shrinking hyper-rectangle around elite
     %     archive records.
@@ -1079,7 +1122,7 @@ classdef ArchiveBandSearch < sbso.core.Solver
                     continue;
                 end
 
-                if obj.sameDecision(xi, x, space)
+                if string(space.key(xi)) == string(space.key(x))
                     value = T.TotalReplications(i);
 
                     if isnumeric(value) && isfinite(value)

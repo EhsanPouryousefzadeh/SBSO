@@ -107,16 +107,21 @@ record = record.addBatch(batch2);
 expectedMean = mean([firstObservation; secondObservation]);
 expectedVariance = var([firstObservation; secondObservation], 0);
 expectedStandardError = sqrt(expectedVariance / 2);
+expectedStudentTQuantile = 12.706204736174696;
+expectedHalfWidth = expectedStudentTQuantile * expectedStandardError;
 
 verifyEqual(testCase, record.NumBatches, 2);
 verifyEqual(testCase, record.TotalReplications, 2);
+verifyEqual(testCase, record.PooledObjectiveResult.DegreesFreedom, ...
+    record.TotalReplications - 1);
 verifyEqual(testCase, record.objectiveEstimate(), expectedMean, ...
     'AbsTol', 1e-12);
 verifyEqual(testCase, record.PooledObjectiveResult.Variance, ...
     expectedVariance, 'AbsTol', 1e-12);
 verifyEqual(testCase, record.PooledObjectiveResult.StandardError, ...
     expectedStandardError, 'AbsTol', 1e-12);
-verifyTrue(testCase, isfinite(record.PooledObjectiveResult.HalfWidth));
+verifyEqual(testCase, record.PooledObjectiveResult.HalfWidth, ...
+    expectedHalfWidth, 'AbsTol', 1e-12);
 
 end
 

@@ -5,7 +5,8 @@ function summary = run_bbob_noisy_tier_c_validation( ...
 %   RECOMMENDATIONS, LEDGERSHA256) creates or verifies an immutable
 %   validation manifest and executes incomplete records into write-once
 %   MAT files. OUTPUTDIRECTORY must be an absolute path outside the
-%   repository.
+%   repository. The path checks used by this workflow currently support
+%   Windows paths.
 %
 %   'MaxNewRecords' limits one invocation to a nonnegative integer or Inf.
 %   'ExecutionManifest' may supply a compatible readiness manifest; the

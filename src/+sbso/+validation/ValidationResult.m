@@ -6,6 +6,11 @@ classdef ValidationResult
     %   retained evaluation evidence, and metadata. It is intentionally
     %   passive: validation execution is handled by
     %   sbso.validation.ValidationProtocol.
+    %
+    %   When validation compares multiple candidates, the selected objective
+    %   estimate is affected by that selection. SelectedObjectiveHalfWidth is
+    %   the uncertainty summary for the selected candidate considered on its
+    %   own; it does not adjust for selection across the candidate set.
 
     properties (SetAccess = private)
         ProtocolName

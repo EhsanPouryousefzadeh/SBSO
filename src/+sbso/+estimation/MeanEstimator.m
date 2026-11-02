@@ -169,26 +169,14 @@ classdef MeanEstimator < sbso.estimation.Estimator
             end
 
             Y = double(observations);
-
-            if isvector(Y)
-                Y = Y(:);
-            end
         end
 
         function q = studentTQuantile(~, probability, degreesFreedom)
             %STUDENTTQUANTILE Compute a Student-t quantile.
-            %
-            %   Uses MATLAB's tinv when available. Otherwise, it uses a
-            %   normal-quantile approximation, which can understate the
-            %   Student-t half-width for finite replication counts and becomes
-            %   more accurate as the replication count increases.
 
-            if exist('tinv', 'file') == 2 || exist('tinv', 'file') == 6
-                q = tinv(probability, degreesFreedom);
-                return;
-            end
-
-            q = sqrt(2) * erfinv(2 * probability - 1);
+            z = betaincinv( ...
+                2 * (1 - probability), degreesFreedom / 2, 0.5);
+            q = sqrt(degreesFreedom * (1 - z) / z);
         end
 
         function optionName = validateOptionName(~, value)

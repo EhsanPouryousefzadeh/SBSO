@@ -46,6 +46,27 @@ function testPointEstimateSingleReplicationConstrainedEvaluation(testCase)
         'AbsTol', 1e-12);
 end
 
+function testPointEstimateSingleReplicationWithTwoConstraints(testCase)
+    oracle = localMapTestOracle( ...
+        @(output, x, context) output.objective, ...
+        @(output, x, context) [-0.5 0.5]);
+
+    result = oracle.evaluate([0.2 0.3], 1);
+
+    verifyEqual(testCase, result.NumReplications, 1);
+    verifyEqual(testCase, result.ObjectiveResult.NumReplications, 1);
+    verifyEqual(testCase, result.ConstraintResult.NumReplications, 1);
+    verifyEqual(testCase, result.constraintEstimates(), [-0.5 0.5]);
+    verifyEqual(testCase, result.ConstraintResult.numOutputs(), 2);
+    verifyTrue(testCase, all(isnan(result.ConstraintResult.Variance)));
+    verifyTrue(testCase, all(isnan(result.ConstraintResult.StandardError)));
+    verifyTrue(testCase, all(isnan(result.ConstraintResult.HalfWidth)));
+    verifyEqual(testCase, result.FeasibilityResult.ConstraintNames, ...
+        ["constraint_1" "constraint_2"]);
+    verifyFalse(testCase, result.isFeasible());
+    verifyEqual(testCase, result.maxViolation(), 0.5);
+end
+
 function testUncertaintyAwareSingleReplicationRequiresHalfWidth(testCase)
     oracle = localConstrainedOracle('uncertainty-aware');
 

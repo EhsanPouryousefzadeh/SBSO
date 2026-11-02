@@ -61,32 +61,15 @@ if ledgerSHA256 ~= officialLedgerSHA256
 end
 
 evidenceDirectory = localExistingDirectory(evidenceDirectory);
+canonicalManifest = bbobNoisyTierCOptimisationManifest( ...
+    officialSourceCommit);
+canonicalRows = canonicalManifest.Runs;
+
 manifestPath = fullfile(evidenceDirectory, 'optimisation-manifest.mat');
 if ~isfile(manifestPath)
     error('SBSO:BBOBNoisyTierC:MissingManifest', ...
         'The optimisation manifest is missing.');
 end
-stored = load(manifestPath, 'optimisationManifest');
-if ~isfield(stored, 'optimisationManifest')
-    error('SBSO:BBOBNoisyTierC:CorruptManifest', ...
-        'The optimisation manifest payload is missing.');
-end
-manifest = stored.optimisationManifest;
-if ~(isstruct(manifest) && isscalar(manifest) && ...
-        isfield(manifest, 'StudyId') && ...
-        isfield(manifest, 'SourceCommit')) || ...
-        manifest.StudyId ~= "bbob-noisy-tier-c" || ...
-        manifest.SourceCommit ~= officialSourceCommit
-    error('SBSO:BBOBNoisyTierC:FrozenManifestMismatch', ...
-        'Frozen-ledger extraction requires the official source identity.');
-end
-canonicalManifest = bbobNoisyTierCOptimisationManifest( ...
-    officialSourceCommit);
-if ~isequaln(manifest, canonicalManifest)
-    error('SBSO:BBOBNoisyTierC:FrozenManifestMismatch', ...
-        'The stored optimisation manifest is not the canonical manifest.');
-end
-canonicalRows = canonicalManifest.Runs;
 
 ledgerPath = fullfile(evidenceDirectory, ...
     'D2.14_FINAL_optimisation_evidence_ledger.csv');
@@ -96,7 +79,6 @@ if ~isfile(ledgerPath) || ~isfile(ledgerHashPath)
     error('SBSO:BBOBNoisyTierC:MissingFrozenLedger', ...
         'The frozen optimisation evidence ledger files are missing.');
 end
-ledger = localReadFrozenLedger(ledgerPath, canonicalRows);
 
 runDirectory = fullfile(evidenceDirectory, 'runs');
 if ~isfolder(runDirectory)
@@ -134,25 +116,41 @@ for runIndex = 1:runCount
     end
 end
 if any(missing)
-    existingIndices = find(~missing);
-    for existingIndex = existingIndices.'
-        record = localLoadRecord(runPaths(existingIndex));
-        localValidateFrozenRecord( ...
-            record, canonicalRows(existingIndex, :));
-        clear record;
-    end
+    firstMissing = "runs/" + canonicalRows.RunId(find(missing, 1)) + ".mat";
     error('SBSO:BBOBNoisyTierC:IncompleteFrozenEvidence', ...
-        'The frozen evidence is missing %.0f canonical run files.', ...
-        sum(missing));
+        ['The frozen evidence is missing %.0f canonical run files. ', ...
+         'First missing path: %s'], sum(missing), firstMissing);
 end
 
-actualLedgerSHA256 = localFileSHA256(ledgerPath);
-if actualLedgerSHA256 ~= ledgerSHA256
+ledgerListing = dir(ledgerPath);
+if numel(ledgerListing) ~= 1 || ledgerListing.isdir
     error('SBSO:BBOBNoisyTierC:FrozenLedgerMismatch', ...
-        'The frozen ledger CSV differs from its supplied SHA-256.');
+        'The frozen ledger CSV is unavailable.');
 end
+sbso.internal.verifyFileIntegrity( ...
+    ledgerPath, ledgerListing.bytes, ledgerSHA256);
 localValidateLedgerHashFile(ledgerHashPath, ledgerSHA256);
-localValidateLedgerLengths(ledger, manifestPath, runPaths, canonicalRows);
+ledger = localReadFrozenLedger(ledgerPath, canonicalRows);
+localValidateLedgerFiles(ledger, manifestPath, runPaths, canonicalRows);
+
+stored = load(manifestPath, 'optimisationManifest');
+if ~isfield(stored, 'optimisationManifest')
+    error('SBSO:BBOBNoisyTierC:CorruptManifest', ...
+        'The optimisation manifest payload is missing.');
+end
+manifest = stored.optimisationManifest;
+if ~(isstruct(manifest) && isscalar(manifest) && ...
+        isfield(manifest, 'StudyId') && ...
+        isfield(manifest, 'SourceCommit')) || ...
+        manifest.StudyId ~= "bbob-noisy-tier-c" || ...
+        manifest.SourceCommit ~= officialSourceCommit
+    error('SBSO:BBOBNoisyTierC:FrozenManifestMismatch', ...
+        'Frozen-ledger extraction requires the official source identity.');
+end
+if ~isequaln(manifest, canonicalManifest)
+    error('SBSO:BBOBNoisyTierC:FrozenManifestMismatch', ...
+        'The stored optimisation manifest is not the canonical manifest.');
+end
 
 metadata = struct( ...
     'StudyId', canonicalManifest.StudyId, ...
@@ -244,42 +242,53 @@ expectedRelativePaths = sort(expectedRelativePaths);
 validStoredHashes = arrayfun(@(value) ~isempty(regexp(char(value), ...
     '^[0-9A-F]{64}$', 'once')), storedSHA256);
 if numel(unique(relativePaths)) ~= 2881 || ...
-        ~isequal(relativePaths, expectedRelativePaths) || ...
-        any(~isfinite(storedLengthBytes)) || ...
-        any(storedLengthBytes < 0 | ...
-            storedLengthBytes ~= fix(storedLengthBytes)) || ...
-        any(~validStoredHashes)
+        ~isequal(relativePaths, expectedRelativePaths)
     error('SBSO:BBOBNoisyTierC:FrozenLedgerMismatch', ...
-        'Frozen ledger paths, byte lengths, or hashes are invalid.');
+        'Frozen ledger paths are invalid.');
+end
+invalidLength = ~isfinite(storedLengthBytes) | ...
+    storedLengthBytes < 0 | storedLengthBytes ~= fix(storedLengthBytes);
+if any(invalidLength)
+    rowIndex = find(invalidLength, 1);
+    error('SBSO:BBOBNoisyTierC:InvalidFrozenEvidenceLength', ...
+        'Frozen ledger byte length is invalid for: %s', ...
+        ledger.RelativePath(rowIndex));
+end
+if any(~validStoredHashes)
+    rowIndex = find(~validStoredHashes, 1);
+    error('SBSO:BBOBNoisyTierC:InvalidFrozenEvidenceSHA256', ...
+        'Frozen ledger SHA-256 is missing or invalid for: %s', ...
+        ledger.RelativePath(rowIndex));
 end
 ledger.RelativePath = replace(string(ledger.RelativePath), "\", "/");
 ledger.LengthBytes = storedLengthBytes;
 ledger.SHA256 = storedSHA256;
 end
 
-function localValidateLedgerLengths(ledger, manifestPath, runPaths, rows)
+function localValidateLedgerFiles(ledger, manifestPath, runPaths, rows)
 expectedRelativePaths = [ ...
     "optimisation-manifest.mat"; ...
     "runs/" + rows.RunId + ".mat"];
 expectedPaths = [string(manifestPath); runPaths];
-expectedLengthBytes = zeros(numel(expectedPaths), 1);
-for fileIndex = 1:numel(expectedPaths)
-    listing = dir(expectedPaths(fileIndex));
-    if numel(listing) ~= 1 || listing.isdir
-        error('SBSO:BBOBNoisyTierC:FrozenLedgerMismatch', ...
-            'A ledger-bound evidence file is unavailable.');
-    end
-    expectedLengthBytes(fileIndex) = listing.bytes;
+[relativePaths, order] = sort(ledger.RelativePath);
+[expectedRelativePaths, expectedOrder] = sort(expectedRelativePaths);
+expectedPaths = expectedPaths(expectedOrder);
+if ~isequal(relativePaths, expectedRelativePaths)
+    error('SBSO:BBOBNoisyTierC:FrozenLedgerMismatch', ...
+        'Frozen ledger paths differ from the canonical evidence paths.');
 end
 
-[relativePaths, order] = sort(ledger.RelativePath);
-storedLengthBytes = ledger.LengthBytes(order);
-[expectedRelativePaths, expectedOrder] = sort(expectedRelativePaths);
-expectedLengthBytes = expectedLengthBytes(expectedOrder);
-if ~isequal(relativePaths, expectedRelativePaths) || ...
-        ~isequal(storedLengthBytes, expectedLengthBytes)
-    error('SBSO:BBOBNoisyTierC:FrozenLedgerMismatch', ...
-        'Frozen ledger paths or byte lengths differ from the evidence.');
+for fileIndex = 1:numel(expectedPaths)
+    ledgerIndex = order(fileIndex);
+    try
+        sbso.internal.verifyFileIntegrity( ...
+            expectedPaths(fileIndex), ...
+            ledger.LengthBytes(ledgerIndex), ...
+            ledger.SHA256(ledgerIndex));
+    catch exception
+        error(exception.identifier, '%s Ledger entry: %s', ...
+            exception.message, expectedRelativePaths(fileIndex));
+    end
 end
 end
 
@@ -575,20 +584,6 @@ if ~isfield(stored, 'tierCRunRecord')
         'A run evidence file lacks tierCRunRecord.');
 end
 record = stored.tierCRunRecord;
-end
-
-function sha256 = localFileSHA256(pathValue)
-fid = fopen(pathValue, 'rb');
-if fid < 0
-    error('SBSO:BBOBNoisyTierC:FrozenLedgerMismatch', ...
-        'The frozen ledger CSV cannot be read.');
-end
-cleanup = onCleanup(@() fclose(fid));
-data = fread(fid, Inf, '*uint8');
-digest = java.security.MessageDigest.getInstance('SHA-256');
-digest.update(typecast(data, 'int8'));
-digestBytes = typecast(digest.digest(), 'uint8');
-sha256 = upper(string(reshape(dec2hex(digestBytes, 2).', 1, [])));
 end
 
 function options = localOptions(varargin)

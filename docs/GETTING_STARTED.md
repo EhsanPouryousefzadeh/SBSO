@@ -73,7 +73,7 @@ You will need:
 
 **Tested environment:** These tutorial workflows were exercised with MATLAB **R2026a Update 4** at SBSO revision `bbff5510fad9f033e22c05a99c8ba8b6f5fafe8d`. This identifies a tested configuration, not the minimum supported MATLAB version or a guarantee of identical stochastic outputs on other systems.
 
-The first `RandomSearch` example does **not** use MathWorks `bayesopt`. `GaussianProcessBO` requires **Statistics and Machine Learning Toolbox**; the *parallel* BBOB Tier-C runners additionally require **Parallel Computing Toolbox**. Not every toolbox is needed for every lesson. Some confidence-interval calculations may use `tinv` when available; without it, `MeanEstimator` uses a documented normal-quantile approximation.
+The first `RandomSearch` example does **not** use MathWorks `bayesopt`. `GaussianProcessBO` requires **Statistics and Machine Learning Toolbox**; the *parallel* BBOB Tier-C runners additionally require **Parallel Computing Toolbox**. Not every toolbox is needed for every lesson. For finite-sample uncertainty intervals, `MeanEstimator` calculates Student-t quantiles using `betaincinv`; it does not switch between `tinv` and a normal-quantile approximation based on installed toolboxes. Check `betaincinv` availability when establishing compatibility with a particular MATLAB release.
 
 For the lessons below, **the repository root** means the folder containing `src`, `scripts`, `examples`, and `README.md`.
 

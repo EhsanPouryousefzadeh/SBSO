@@ -6,6 +6,17 @@ classdef ValidationProtocol < handle
     %   optimisation solvers: optimisation-time estimates are used for search,
     %   while validation-time estimates are used for final reporting.
     %
+    %   A separate problem or oracle does not by itself provide a disjoint
+    %   random-number schedule. Studies requiring separate validation
+    %   randomness must configure or check nonoverlapping RNG allocations.
+    %   Intentional common random numbers are a distinct study design choice.
+    %
+    %   With one predetermined candidate, validation assesses a fixed
+    %   recommendation. With a shortlist, validation estimates are also used
+    %   to select the reported candidate. The selected estimate is therefore
+    %   selection-affected, and its half-width is a per-candidate uncertainty
+    %   summary that does not account for the selection event.
+    %
     %   Basic usage:
     %
     %       protocol = sbso.validation.ValidationProtocol( ...
@@ -228,9 +239,6 @@ classdef ValidationProtocol < handle
                     'Candidate matrix must contain only finite numeric values.');
             end
 
-            if isvector(X)
-                X = reshape(X, 1, []);
-            end
         end
 
         function result = emptyResult(obj, problem, status, reason)
@@ -288,33 +296,46 @@ classdef ValidationProtocol < handle
             X = zeros(0, 0);
 
             T = table();
+            sourceIsTable = istable(source);
+            if sourceIsTable
+                T = source;
+            end
 
-            try
-                if ismethod(source, 'incumbentTable')
+            if ~sourceIsTable && ismethod(source, 'incumbentTable')
+                try
                     T = source.incumbentTable();
+                catch cause
+                    obj.throwCandidateSourceAccessError( ...
+                        source, 'incumbentTable', cause);
                 end
-            catch
-                T = table();
+                obj.requireCandidateTable(T, source, 'incumbentTable');
             end
 
-            if isempty(T) || height(T) == 0
-                try
-                    if isprop(source, 'IncumbentRecord') && ...
-                            ~isempty(source.IncumbentRecord)
-                        T = source.IncumbentRecord.toTable();
+            if ~sourceIsTable && (isempty(T) || height(T) == 0)
+                if isprop(source, 'IncumbentRecord')
+                    try
+                        incumbentRecord = source.IncumbentRecord;
+                        if ~isempty(incumbentRecord)
+                            T = incumbentRecord.toTable();
+                        end
+                    catch cause
+                        obj.throwCandidateSourceAccessError( ...
+                            source, 'IncumbentRecord.toTable', cause);
                     end
-                catch
-                    T = table();
+                    obj.requireCandidateTable( ...
+                        T, source, 'IncumbentRecord.toTable');
                 end
             end
 
-            if isempty(T) || height(T) == 0
-                try
-                    if ismethod(source, 'toTable')
+            if ~sourceIsTable && (isempty(T) || height(T) == 0)
+                if ismethod(source, 'toTable')
+                    try
                         T = source.toTable();
+                    catch cause
+                        obj.throwCandidateSourceAccessError( ...
+                            source, 'toTable', cause);
                     end
-                catch
-                    T = table();
+                    obj.requireCandidateTable(T, source, 'toTable');
                 end
             end
 
@@ -324,8 +345,9 @@ classdef ValidationProtocol < handle
 
             try
                 X = obj.rowDecision(T(1, :));
-            catch
-                X = zeros(0, 0);
+            catch cause
+                obj.throwInvalidCandidateDecision( ...
+                    source, 'incumbent', 1, cause);
             end
         end
 
@@ -351,11 +373,15 @@ classdef ValidationProtocol < handle
             rowIndices = rowIndices(1:min(obj.ShortlistSize, numel(rowIndices)));
 
             for i = 1:numel(rowIndices)
+                rowIndex = rowIndices(i);
                 try
-                    x = obj.rowDecision(T(rowIndices(i), :));
-                    X = obj.appendCandidate(X, x);
-                catch
+                    x = obj.rowDecision(T(rowIndex, :));
+                catch cause
+                    obj.throwInvalidCandidateDecision( ...
+                        source, 'archive', rowIndex, cause);
                 end
+                X = obj.appendCandidate( ...
+                    X, x, source, 'archive', rowIndex);
             end
         end
 
@@ -371,40 +397,58 @@ classdef ValidationProtocol < handle
             for i = 1:height(T)
                 try
                     x = obj.rowDecision(T(i, :));
-                    X = obj.appendCandidate(X, x);
-                catch
+                catch cause
+                    obj.throwInvalidCandidateDecision( ...
+                        source, 'archive', i, cause);
                 end
+                X = obj.appendCandidate(X, x, source, 'archive', i);
             end
         end
 
-        function T = sourceArchiveTable(~, source)
+        function T = sourceArchiveTable(obj, source)
             T = table();
 
-            try
-                if ismethod(source, 'archiveTable')
+            if istable(source)
+                T = source;
+                return;
+            end
+
+            if ismethod(source, 'archiveTable')
+                try
                     T = source.archiveTable();
-                    return;
+                catch cause
+                    obj.throwCandidateSourceAccessError( ...
+                        source, 'archiveTable', cause);
                 end
-            catch
-                T = table();
+                obj.requireCandidateTable(T, source, 'archiveTable');
+                return;
             end
 
-            try
-                if isprop(source, 'Archive') && ~isempty(source.Archive)
-                    T = source.Archive.toTable();
+            if isprop(source, 'Archive')
+                try
+                    archive = source.Archive;
+                    if ~isempty(archive)
+                        T = archive.toTable();
+                    end
+                catch cause
+                    obj.throwCandidateSourceAccessError( ...
+                        source, 'Archive.toTable', cause);
+                end
+                if ~isempty(archive)
+                    obj.requireCandidateTable(T, source, 'Archive.toTable');
                     return;
                 end
-            catch
-                T = table();
             end
 
-            try
-                if ismethod(source, 'toTable')
+            if ismethod(source, 'toTable')
+                try
                     T = source.toTable();
-                    return;
+                catch cause
+                    obj.throwCandidateSourceAccessError( ...
+                        source, 'toTable', cause);
                 end
-            catch
-                T = table();
+                obj.requireCandidateTable(T, source, 'toTable');
+                return;
             end
         end
 
@@ -594,6 +638,10 @@ classdef ValidationProtocol < handle
             end
 
             if isnumeric(raw)
+                if isempty(raw)
+                    error('SBSO:ValidationProtocol:EmptyDecision', ...
+                        'Candidate decision vectors must not be empty.');
+                end
                 x = reshape(double(raw), 1, []);
                 return;
             end
@@ -610,7 +658,7 @@ classdef ValidationProtocol < handle
             x = reshape(double(values), 1, []);
         end
 
-        function X = appendCandidate(~, X, x)
+        function X = appendCandidate(~, X, x, source, sourceName, rowIndex)
             x = reshape(double(x), 1, []);
 
             if isempty(X)
@@ -619,10 +667,41 @@ classdef ValidationProtocol < handle
             end
 
             if numel(x) ~= size(X, 2)
-                return;
+                error('SBSO:ValidationProtocol:InconsistentCandidateDimension', ...
+                    ['Candidate row %d from %s source %s has dimension %d; ' ...
+                    'the established candidate dimension is %d.'], ...
+                    rowIndex, sourceName, class(source), numel(x), size(X, 2));
             end
 
             X(end + 1, :) = x; %#ok<AGROW>
+        end
+
+        function requireCandidateTable(~, value, source, accessorName)
+            if ~istable(value)
+                error('SBSO:ValidationProtocol:InvalidCandidateSourceData', ...
+                    '%s on source %s must return a table.', ...
+                    accessorName, class(source));
+            end
+        end
+
+        function throwCandidateSourceAccessError( ...
+                ~, source, accessorName, cause)
+            failure = MException( ...
+                'SBSO:ValidationProtocol:CandidateSourceAccessFailed', ...
+                '%s failed for candidate source %s.', ...
+                accessorName, class(source));
+            failure = addCause(failure, cause);
+            throwAsCaller(failure);
+        end
+
+        function throwInvalidCandidateDecision( ...
+                ~, source, sourceName, rowIndex, cause)
+            failure = MException( ...
+                'SBSO:ValidationProtocol:InvalidCandidateDecision', ...
+                'Candidate row %d from %s source %s is invalid.', ...
+                rowIndex, sourceName, class(source));
+            failure = addCause(failure, cause);
+            throwAsCaller(failure);
         end
 
         function values = tableNumericColumn(~, T, columnName, defaultValue)

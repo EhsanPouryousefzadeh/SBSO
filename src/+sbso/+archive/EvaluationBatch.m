@@ -14,10 +14,10 @@ classdef EvaluationBatch
     %   - EvaluationArchive is responsible for managing records.
     %
     %   Compatibility is conservative. Two batches are compatible only if
-    %   they refer to the same decision key and have the same compatibility
-    %   key. The compatibility key is derived from estimator, mapping,
-    %   simulator, feasibility, RNG-protocol, and constraint-dimension
-    %   metadata when available.
+    %   they have exactly equal decisions, matching decision and compatibility
+    %   keys, and matching mandatory evidence metadata. Mandatory metadata
+    %   includes estimator, mapping, simulator, RNG regime, feasibility rule,
+    %   effective thresholds, and constraint names in their recorded order.
 
     properties (SetAccess = private)
         EvaluationResult
@@ -49,6 +49,10 @@ classdef EvaluationBatch
         Timestamp string
     end
 
+    properties (Access = private)
+        MandatoryCompatibilityMetadata struct
+    end
+
     methods
         function obj = EvaluationBatch(varargin)
             %EVALUATIONBATCH Construct an archive evaluation batch.
@@ -63,8 +67,11 @@ classdef EvaluationBatch
             %                                compatibility key
             %       'CompatibilityKey'       explicit compatibility key
             %
-            %   The explicit CompatibilityKey should be used only when the
-            %   caller deliberately controls pooling semantics.
+            %   Caller-supplied keys and metadata can restrict pooling but
+            %   cannot override mandatory evidence compatibility checks.
+            %   Compatibility metadata must also match exactly; key text alone
+            %   does not establish compatibility. Recorded feasibility thresholds
+            %   are required when pooling constrained batches.
 
             [evaluationResult, compatibilityMetadata, compatibilityKey] = ...
                 obj.parseConstructorInputs(varargin{:});
@@ -101,8 +108,9 @@ classdef EvaluationBatch
             obj.BatchMetadata = obj.extractStructProperty( ...
                 evaluationResult, 'BatchMetadata', struct());
 
+            obj.MandatoryCompatibilityMetadata = obj.buildDefaultCompatibilityMetadata();
             if isempty(fieldnames(compatibilityMetadata))
-                compatibilityMetadata = obj.buildDefaultCompatibilityMetadata();
+                compatibilityMetadata = obj.MandatoryCompatibilityMetadata;
             end
 
             obj.CompatibilityMetadata = compatibilityMetadata;
@@ -171,8 +179,28 @@ classdef EvaluationBatch
                     'Input must be an sbso.archive.EvaluationBatch object.');
             end
 
+            if ~isfield(obj.MandatoryCompatibilityMetadata, 'feasibilityTolerance') || ...
+                    ~isfield(other.MandatoryCompatibilityMetadata, 'feasibilityTolerance') || ...
+                    (obj.hasConstraints() && isempty(obj.feasibilityTolerance())) || ...
+                    (other.hasConstraints() && isempty(other.feasibilityTolerance()))
+                tf = false;
+                return;
+            end
+
             tf = strcmp(obj.XKey, other.XKey) && ...
-                 strcmp(obj.CompatibilityKey, other.CompatibilityKey);
+                 isequal(obj.X, other.X) && ...
+                 strcmp(obj.CompatibilityKey, other.CompatibilityKey) && ...
+                 isequaln(obj.CompatibilityMetadata, other.CompatibilityMetadata) && ...
+                 isequaln(obj.MandatoryCompatibilityMetadata, ...
+                     other.MandatoryCompatibilityMetadata);
+        end
+
+        function tolerance = feasibilityTolerance(obj)
+            %FEASIBILITYTOLERANCE Return effective thresholds in constraint order.
+            %   Returns an empty vector when thresholds are not recorded.
+            %   Constrained batches without recorded thresholds cannot pool.
+
+            tolerance = obj.extractFeasibilityTolerance();
         end
 
         function s = toStruct(obj)
@@ -313,8 +341,8 @@ classdef EvaluationBatch
             evaluationResult = obj.validateEvaluationResult(evaluationResult);
 
             if hasCompatibilityMetadata && hasCompatibilityKey
-                % This is allowed, but the explicit key controls equality.
-                % The metadata is still stored for auditability.
+                % The supplied key is retained alongside the metadata;
+                % mandatory evidence checks still apply.
                 return;
             end
         end
@@ -595,36 +623,67 @@ classdef EvaluationBatch
                 obj.estimatorId(obj.ConstraintResult));
             metadata.feasibilityRule = obj.feasibilityRuleId(obj.FeasibilityResult);
             metadata.constraintDimension = numel(obj.ConstraintEstimates);
+            metadata.feasibilityTolerance = obj.extractFeasibilityTolerance();
+            names = obj.extractObjectProperty( ...
+                obj.FeasibilityResult, 'ConstraintNames', strings(1, 0));
+            metadata.constraintNames = string(names(:).');
 
-            metadata.simulatorName = obj.structFieldText( ...
-                obj.BatchMetadata, 'simulatorName');
-            metadata.simulatorClass = obj.structFieldText( ...
-                obj.BatchMetadata, 'simulatorClass');
-            metadata.simulatorVersion = obj.structFieldText( ...
-                obj.BatchMetadata, 'simulatorVersion');
+            metadata.simulatorName = obj.structFieldValue( ...
+                obj.BatchMetadata, 'simulatorName', "");
+            metadata.simulatorClass = obj.structFieldValue( ...
+                obj.BatchMetadata, 'simulatorClass', "");
+            metadata.simulatorVersion = obj.structFieldValue( ...
+                obj.BatchMetadata, 'simulatorVersion', "");
 
-            metadata.objectiveMapId = obj.structFieldText( ...
-                obj.BatchMetadata, 'objectiveMapId');
-            metadata.constraintMapId = obj.structFieldText( ...
-                obj.BatchMetadata, 'constraintMapId');
-            metadata.estimatorId = obj.structFieldText( ...
-                obj.BatchMetadata, 'estimatorId');
+            metadata.objectiveMapId = obj.structFieldValue( ...
+                obj.BatchMetadata, 'objectiveMapId', "");
+            metadata.constraintMapId = obj.structFieldValue( ...
+                obj.BatchMetadata, 'constraintMapId', "");
+            metadata.estimatorId = obj.structFieldValue( ...
+                obj.BatchMetadata, 'estimatorId', "");
 
-            metadata.rngProtocolId = obj.structFieldText( ...
-                obj.RNGMetadata, 'rngProtocolId');
-            metadata.seedMode = obj.structFieldText( ...
-                obj.RNGMetadata, 'seedMode');
-            metadata.seedDerivationId = obj.structFieldText( ...
-                obj.RNGMetadata, 'seedDerivationId');
+            metadata.rngProtocolId = obj.structFieldValue( ...
+                obj.RNGMetadata, 'rngProtocolId', "");
+            metadata.seedMode = obj.structFieldValue( ...
+                obj.RNGMetadata, 'seedMode', "");
+            metadata.seedDerivationId = obj.structFieldValue( ...
+                obj.RNGMetadata, 'seedDerivationId', "");
             metadata.streamType = obj.rngCompatibilityValue( ...
                 'streamType', "");
             metadata.useStreams = obj.rngCompatibilityValue( ...
                 'useStreams', "");
         end
 
-        function text = estimatorId(obj, estimationResult)
+        function tolerance = extractFeasibilityTolerance(obj)
+            tolerance = [];
+            if ~obj.hasConstraints() || isempty(obj.FeasibilityResult)
+                return;
+            end
+
+            diagnostics = obj.FeasibilityResult.Diagnostics;
+            if ~isfield(diagnostics, 'tolerance')
+                % Floating-point margins do not uniquely determine thresholds.
+                return;
+            end
+            tolerance = diagnostics.tolerance;
+            p = numel(obj.ConstraintEstimates);
+            if ~(isnumeric(tolerance) && isreal(tolerance) && ...
+                    isvector(tolerance) && all(isfinite(tolerance(:))) && ...
+                    (isscalar(tolerance) || numel(tolerance) == p))
+                error('SBSO:EvaluationBatch:InvalidFeasibilityTolerance', ...
+                    ['Recorded feasibility tolerance must be finite and ', ...
+                     'scalar or have one value per constraint.']);
+            end
+
+            tolerance = double(tolerance(:).');
+            if isscalar(tolerance)
+                tolerance = repmat(tolerance, 1, p);
+            end
+        end
+
+        function identity = estimatorId(obj, estimationResult)
             if isempty(estimationResult)
-                text = "none";
+                identity = "none";
                 return;
             end
 
@@ -641,13 +700,13 @@ classdef EvaluationBatch
                 for k = 1:numel(candidateFields)
                     fieldName = candidateFields{k};
                     if isfield(metadata, fieldName)
-                        text = string(obj.valueToText(metadata.(fieldName)));
+                        identity = obj.structFieldValue(metadata, fieldName, "");
                         return;
                     end
                 end
             end
 
-            text = string(class(estimationResult));
+            identity = string(class(estimationResult));
         end
 
         function text = feasibilityRuleId(obj, feasibilityResult)
@@ -666,19 +725,14 @@ classdef EvaluationBatch
             end
         end
 
-        function text = structFieldText(obj, s, fieldName)
-            if isstruct(s) && isfield(s, fieldName)
-                text = string(obj.valueToText(s.(fieldName)));
-            else
-                text = "";
-            end
-        end
-
         function value = structFieldValue(~, s, fieldName, defaultValue)
             if isstruct(s) && isfield(s, fieldName)
                 value = s.(fieldName);
             else
                 value = defaultValue;
+            end
+            if ischar(value) && isrow(value)
+                value = string(value);
             end
         end
 
@@ -721,7 +775,7 @@ classdef EvaluationBatch
 
         function text = valueToText(obj, value)
             if isempty(value)
-                text = "";
+                text = '';
             elseif isstring(value)
                 text = char(strjoin(value(:).', ','));
             elseif ischar(value)

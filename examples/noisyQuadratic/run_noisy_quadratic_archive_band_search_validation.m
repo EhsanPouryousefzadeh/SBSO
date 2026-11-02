@@ -9,7 +9,9 @@ function outputs = run_noisy_quadratic_archive_band_search_validation(varargin)
 %   mode, exactly one provisional incumbent is validated. In archive-top-k
 %   mode, optimisation-time archive information screens the shortlist, while
 %   validation-time estimates determine the reported candidate within the
-%   validated shortlist according to ValidationProtocol.
+%   validated shortlist according to ValidationProtocol. The reported
+%   estimate is selection-affected, and its half-width does not adjust for
+%   selection across the shortlist.
 %
 %   Validation does not modify or continue ArchiveBandSearch. No RandomSearch
 %   comparison is performed. This workflow makes no convergence,

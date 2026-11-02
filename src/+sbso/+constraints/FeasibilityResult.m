@@ -6,11 +6,14 @@ classdef FeasibilityResult
     %   does not estimate constraints, run simulations, update archives, or
     %   select optimisation candidates.
     %
-    %   The canonical convention is:
+    %   Constraints follow the canonical residual convention:
     %
     %       g_j(x) <= 0
     %
-    %   or, with tolerance,
+    %   A physical constraint r_j(x) <= b_j can be represented by mapping
+    %   it through ConstraintMap to g_j(x) = r_j(x) - b_j. Stored constraint
+    %   estimates therefore refer to this residual. FeasibilityAudit may
+    %   apply a finite, nonnegative tolerance epsilon_j, with default 0:
     %
     %       g_j(x) <= epsilon_j.
     %
@@ -31,7 +34,7 @@ classdef FeasibilityResult
     %
     %   Interpretation:
     %
-    %   - ConstraintEstimates stores estimated constraint values.
+    %   - ConstraintEstimates stores estimated residual values.
     %   - ConstraintMargins stores feasibility margins. Positive margins
     %     indicate remaining slack under the applied rule; negative margins
     %     indicate violation.

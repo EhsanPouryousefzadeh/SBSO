@@ -12,7 +12,8 @@ function outputs = run_noisy_quadratic_random_search_validation(varargin)
 %   mode, exactly one provisional incumbent is validated. In archive-top-k
 %   mode, optimisation-time archive ranking screens the shortlist, while
 %   validation-time estimates determine the selected validated candidate
-%   within that shortlist.
+%   within that shortlist. The reported estimate is selection-affected, and
+%   its half-width does not adjust for selection across the shortlist.
 
 options = localParseOptions(varargin{:});
 

@@ -6,6 +6,11 @@ function summary = run_bbob_noisy_tier_c_optimisation( ...
 %   incomplete manifest rows into write-once run files. OUTPUTDIRECTORY
 %   must be an absolute path outside the repository.
 %
+%   Official execution requires SOURCECOMMIT to equal the full Git HEAD of
+%   a clean checkout, including no staged, tracked, or untracked changes.
+%   This source-state check is repeated when an official run is resumed.
+%   The path checks used by this workflow currently support Windows paths.
+%
 %   'MaxNewRuns' limits one invocation to a nonnegative integer or Inf.
 %   'ExecutionManifest' may supply a compatible readiness manifest; the
 %   official manifest is constructed by default.
@@ -23,7 +28,8 @@ sourceCommit = localSourceCommit(sourceCommit);
 outputDirectory = localOutputDirectory(outputDirectory);
 localRequireExternalDirectory(outputDirectory, localRepoRoot());
 
-if isempty(options.ExecutionManifest)
+officialExecution = isempty(options.ExecutionManifest);
+if officialExecution
     optimisationManifest = ...
         bbobNoisyTierCOptimisationManifest(sourceCommit);
 else
@@ -33,6 +39,9 @@ end
 runs = optimisationManifest.Runs;
 [eligibleRowIndices, selectedRowIndices, selectedEligibleRanks] = ...
     localExecutionSelection(runs, options);
+if officialExecution
+    verifyBBOBNoisyOfficialSource(localRepoRoot(), sourceCommit);
+end
 
 if ~isfolder(outputDirectory)
     [created, message] = mkdir(outputDirectory);
