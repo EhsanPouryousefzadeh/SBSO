@@ -5,6 +5,20 @@ Versions follow [Semantic Versioning](https://semver.org/). This changelog
 describes the software and its documentation, not versions of the associated
 scientific article.
 
+## [1.0.1] - 2026-12-19
+
+### Added
+
+- Standalone executable tutorial for user-defined stochastic simulation
+  optimisation (`examples/gettingStarted`): a replication-level simulator,
+  finite-budget random search and separate post-optimisation validation.
+- SBSO project logo (`SBSO_logo.png`).
+
+### Changed
+
+- The MATLAB toolbox (`SBSO-1.0.1.mltbx`) includes the tutorial and the logo.
+- The README and the Getting Started guide introduce the tutorial.
+
 ## [1.0.0] - 2026-12-18
 
 First official release.

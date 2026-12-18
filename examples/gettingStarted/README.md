@@ -51,22 +51,30 @@ for interpretation; the search is not guaranteed to attain it.
 ## Requirements
 
 - MATLAB R2026a or later.
-- SBSO v1.0.0, either as the installed MATLAB toolbox or as a GitHub source
-  distribution.
+- SBSO v1.0.0 or later, either as the installed MATLAB toolbox or as a
+  GitHub source distribution.
 
 No additional MathWorks products are required for this example.
 
 ## Running the example
 
-The `examples/gettingStarted` folder is not included in the original SBSO
-v1.0.0 MATLAB toolbox package or its Zenodo archive.
+How to obtain the tutorial depends on how SBSO was installed.
 
-**Installed SBSO v1.0.0 toolbox.** Users of the installed SBSO v1.0.0
-toolbox should obtain the `examples/gettingStarted` folder from the public
+**Installed SBSO v1.0.1 toolbox.** The tutorial is included in the toolbox
+package, in the `examples/gettingStarted` folder of the SBSO installation
+folder. The toolbox installation places SBSO on the MATLAB path; no setup
+script is needed. To locate the folder:
+
+```matlab
+sbsoRoot = fileparts(fileparts(fileparts(fileparts(which('sbso.core.Problem')))));
+tutorialFolder = fullfile(sbsoRoot, 'examples', 'gettingStarted')
+```
+
+**Installed SBSO v1.0.0 toolbox.** Obtain the `examples/gettingStarted`
+folder from the public
 [GitHub repository](https://github.com/EhsanPouryousefzadeh/SBSO). The
-tutorial uses the v1.0.0 API but is not included in the original v1.0.0
-toolbox package. The toolbox installation already places SBSO on the MATLAB
-path; no setup script is needed.
+toolbox installation already places SBSO on the MATLAB path; no setup script
+is needed.
 
 **GitHub source distribution.** With the repository root as the Current
 Folder, add SBSO to the path:
@@ -76,7 +84,7 @@ addpath(fullfile(pwd, 'scripts'));
 setupPath;
 ```
 
-In either case, copy `gettingStarted` to a working folder of your own, make
+In all cases, copy `gettingStarted` to a working folder of your own, make
 that folder the Current Folder and run:
 
 ```matlab

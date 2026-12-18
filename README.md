@@ -6,7 +6,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25389199.svg)](https://doi.org/10.5281/zenodo.25389199)
 
-SBSO (Stochastic Black-Box Simulation Optimisation) is a MATLAB framework for optimising stochastic simulation models under a finite simulation budget. Current version: 1.0.0.
+SBSO (Stochastic Black-Box Simulation Optimisation) is a MATLAB framework for optimising stochastic simulation models under a finite simulation budget. Current version: 1.0.1.
 
 In simulation optimisation, the objective and any constraints of a candidate decision are known only through Monte Carlo estimates. The same simulation output may be used to evaluate a candidate, pooled with earlier output at that candidate, used to guide the search, and used to choose the final recommendation. SBSO gives each of these roles an explicit place in the software. It also assesses the recommendation afterwards with fresh simulation output that never returns to the search. This evidence lifecycle is shared by every solver in the toolbox, so results from different solvers can be reported on the same basis.
 
@@ -46,13 +46,15 @@ SBSO is plain MATLAB code with no compiled components. The recorded verification
 
 ### MATLAB toolbox
 
-Download [`SBSO-1.0.0.mltbx`](https://github.com/EhsanPouryousefzadeh/SBSO/releases/download/v1.0.0/SBSO-1.0.0.mltbx) from the [v1.0.0 GitHub Release](https://github.com/EhsanPouryousefzadeh/SBSO/releases/tag/v1.0.0) (SHA-256 `B7370A4E617E8B6E0CEEBA882E973F62A343D60643FA4EBB5BF22F267B3EFD03`) and open it in MATLAB, or run:
+Download [`SBSO-1.0.1.mltbx`](https://github.com/EhsanPouryousefzadeh/SBSO/releases/download/v1.0.1/SBSO-1.0.1.mltbx) from the [v1.0.1 GitHub Release](https://github.com/EhsanPouryousefzadeh/SBSO/releases/tag/v1.0.1) and open it in MATLAB, or run:
 
 ```matlab
-matlab.addons.install('SBSO-1.0.0.mltbx');
+matlab.addons.install('SBSO-1.0.1.mltbx');
 ```
 
-Installation adds the SBSO `src` folder to the MATLAB path; no setup script is needed. The toolbox contains the source, the examples and the documentation. The test suite and the `scripts` folder are distributed only with the source repository. To uninstall, use the Add-On Manager.
+Installation adds the SBSO `src` folder to the MATLAB path; no setup script is needed. The toolbox contains the source, the examples, including the executable [Getting Started example](examples/gettingStarted/README.md), and the documentation. The test suite and the `scripts` folder are distributed only with the source repository. To uninstall, use the Add-On Manager.
+
+The previous release, [`SBSO-1.0.0.mltbx`](https://github.com/EhsanPouryousefzadeh/SBSO/releases/download/v1.0.0/SBSO-1.0.0.mltbx), remains available from the [v1.0.0 GitHub Release](https://github.com/EhsanPouryousefzadeh/SBSO/releases/tag/v1.0.0) (SHA-256 `B7370A4E617E8B6E0CEEBA882E973F62A343D60643FA4EBB5BF22F267B3EFD03`).
 
 ### Git clone
 
@@ -85,12 +87,13 @@ workflow.optimisation.solverResult.toTable()   % search summary
 workflow.validationResult.toTable()            % validation summary
 ```
 
-The [Getting Started guide](docs/GETTING_STARTED.md) goes through this example step by step. It then shows how to connect your own simulation model, add constraints, choose a solver and write a new one.
+The [Getting Started guide](docs/GETTING_STARTED.md) goes through this example step by step. It then shows how to connect your own simulation model, add constraints, choose a solver and write a new one. The [Getting Started example](examples/gettingStarted/README.md) is a standalone, executable version of the workflow for a user-defined simulation model.
 
 ## Examples
 
 | Folder | Content |
 | --- | --- |
+| [`examples/gettingStarted`](examples/gettingStarted/README.md) | Standalone executable tutorial: a user-defined stochastic simulator, finite-budget random search and separate post-optimisation validation |
 | [`examples/noisyQuadratic`](examples/noisyQuadratic) | Small optimisation and validation workflows for each solver, and a four-solver conformance check |
 | [`examples/inventorySS`](examples/inventorySS/README.md) | Periodic-review (s,S) inventory problem with integer decisions and a stochastic service constraint; RandomSearch–ABS benchmark; fixed-policy comparison with published values |
 | [`examples/bbobNoisy`](examples/bbobNoisy/README.md) | Noisy BBOB test functions, four solver workflows, and the finite-budget Tier-C study protocol with separate validation and reporting |
@@ -135,7 +138,7 @@ If you use SBSO in your research, please cite the version you used. For SBSO 1.0
 
 > Pouryousefzadeh, E. (2026). SBSO: A MATLAB Research-Software Framework for Stochastic Black-Box Simulation Optimisation (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25389200
 
-The version DOI [10.5281/zenodo.25389200](https://doi.org/10.5281/zenodo.25389200) identifies release 1.0.0 exactly. The concept DOI [10.5281/zenodo.25389199](https://doi.org/10.5281/zenodo.25389199) refers to SBSO as a whole and always resolves to the latest version. The same metadata is in [`CITATION.cff`](CITATION.cff), from which GitHub's "Cite this repository" button produces APA and BibTeX entries. An article describing SBSO has been prepared for submission; its reference will be added here once it is available.
+The version DOI [10.5281/zenodo.25389200](https://doi.org/10.5281/zenodo.25389200) identifies release 1.0.0 exactly. The concept DOI [10.5281/zenodo.25389199](https://doi.org/10.5281/zenodo.25389199) refers to SBSO as a whole and always resolves to the latest version. Citation metadata for the current version is in [`CITATION.cff`](CITATION.cff), from which GitHub's "Cite this repository" button produces APA and BibTeX entries. An article describing SBSO has been prepared for submission; its reference will be added here once it is available.
 
 ## Licence
 

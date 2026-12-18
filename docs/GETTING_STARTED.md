@@ -61,9 +61,9 @@ Post-optimisation validation reassesses a selected decision with new simulation 
 
 You need:
 - MATLAB R2026a or later, with basic familiarity with the Command Window and the Editor.
-- SBSO 1.0.0, installed either as the MATLAB toolbox `SBSO-1.0.0.mltbx` or as a Git clone of the [repository](https://github.com/EhsanPouryousefzadeh/SBSO) (see Section 3).
+- SBSO 1.0.1, installed either as the MATLAB toolbox `SBSO-1.0.1.mltbx` or as a Git clone of the [repository](https://github.com/EhsanPouryousefzadeh/SBSO) (see Section 3).
 
-The tutorial workflows are documented as executed under MATLAB R2026a Update 4 at revision `bbff551`. For revision `5f920e5`, the options and methods used in this guide were checked by static inspection of the source; the tutorial was not rerun at that revision. SBSO 1.0.0 requires MATLAB R2026a or later. The recorded verification was performed on Windows; Linux, macOS and MATLAB Online have not been verified for this release. `MeanEstimator` computes Student-t quantiles with the core MATLAB function `betaincinv`, so no toolbox is needed for confidence half-widths.
+The tutorial workflows are documented as executed under MATLAB R2026a Update 4 at revision `bbff551`. For revision `5f920e5`, the options and methods used in this guide were checked by static inspection of the source; the tutorial was not rerun at that revision. SBSO requires MATLAB R2026a or later. The recorded verification was performed on Windows; Linux, macOS and MATLAB Online have not been verified for this release. `MeanEstimator` computes Student-t quantiles with the core MATLAB function `betaincinv`, so no toolbox is needed for confidence half-widths.
 
 The core toolbox needs no other MathWorks product. Optional toolboxes are needed only for specific workflows:
 - `GaussianProcessBO` requires the Statistics and Machine Learning Toolbox.
@@ -75,7 +75,7 @@ In this guide, the SBSO folder is the folder that contains `src`, `examples` and
 
 #### Option A: MATLAB toolbox
 
-Open `SBSO-1.0.0.mltbx` in MATLAB, or run `matlab.addons.install('SBSO-1.0.0.mltbx')`. Installation adds the SBSO `src` folder to the MATLAB path; there is no setup script to run. Check the installation with:
+Open `SBSO-1.0.1.mltbx` in MATLAB, or run `matlab.addons.install('SBSO-1.0.1.mltbx')`. Installation adds the SBSO `src` folder to the MATLAB path; there is no setup script to run. Check the installation with:
 
 ```matlab
 which -all sbso.core.Problem
@@ -274,7 +274,7 @@ Add a folder to the path with `addpath(fullfile(sbsoRoot, 'examples', 'inventory
 
 ### 9. Connect your own simulation model
 
-This section builds a small stochastic cost simulator, defines two bounded decisions, runs `RandomSearch` and validates the recommendation. It uses `FunctionSimulator`, `BoxSpace`, `MeanEstimator`, `RNGManager`, `Problem`, `RandomSearch` and `ValidationProtocol`, and requires no change to the SBSO source.
+This section builds a small stochastic cost simulator, defines two bounded decisions, runs `RandomSearch` and validates the recommendation. It uses `FunctionSimulator`, `BoxSpace`, `MeanEstimator`, `RNGManager`, `Problem`, `RandomSearch` and `ValidationProtocol`, and requires no change to the SBSO source. A standalone executable implementation of this workflow is available in [`examples/gettingStarted`](../examples/gettingStarted/README.md).
 
 | Component | Role | What to change for your model |
 | --- | --- | --- |
