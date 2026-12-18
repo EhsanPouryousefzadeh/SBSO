@@ -33,6 +33,10 @@ The protocol does not use cross-solver common random numbers. Equal
 macroreplication indices across solvers are identifiers only and are not
 paired stochastic observations.
 
+The study reported in the associated article was executed with development
+revision `43dc6c3`; this directory is the curated public release of that code,
+and its solver settings coincide with those used in the study.
+
 The prospective frozen study definition is implemented in
 [`bbobNoisyTierCProtocol.m`](bbobNoisyTierCProtocol.m). Constructing this
 protocol performs no optimisation, simulation, validation, persistence, or
@@ -137,8 +141,9 @@ All stochastic evaluations remain mediated through the SBSO evaluation
 architecture. The optimisation stage produces provisional recommendations and
 optimisation-time evidence only. The full-study execution functions require
 an **absolute output directory outside the repository**; they are not
-lightweight examples and should not be run merely to regenerate manuscript
-figures or tables.
+lightweight examples. Tables and figures are derived from retained study
+evidence with the read-only reporting utilities below, without running these
+functions.
 
 ### Recommendation extraction
 

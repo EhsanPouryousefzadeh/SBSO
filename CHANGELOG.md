@@ -6,12 +6,37 @@ of the associated scientific manuscript.
 
 ## Unreleased
 
+### Changed
+
+- Archive admission now requires exact decision identity and structured
+  mandatory compatibility fields (simulator, estimator, output mappings,
+  random-number regime and feasibility specification, including thresholds
+  for constrained batches) instead of equality of a serialised key.
+- A single-row observation is interpreted as one replication with several
+  outputs.
+- Finite-sample half-widths always use Student-t quantiles (computed with
+  `betaincinv`); the normal-quantile fallback was removed.
+- `ArchiveBandSearch` counts replications per decision using exact decision
+  keys.
+- `ValidationProtocol` raises errors for malformed or inaccessible candidate
+  sources and inconsistent candidate dimensions.
+
+### Added
+
+- File-integrity verification (`sbso.internal.verifyFileIntegrity`) and a
+  source-revision check for official BBOB Tier-C runs
+  (`verifyBBOBNoisyOfficialSource`).
+- Tests for archive evidence and feasibility compatibility, file integrity,
+  validation candidate handling and the Tier-C source-revision check.
+
 ### Documentation
 
-- Clarified the public documentation's stochastic-evidence lifecycle, solver-specific
-  capability restrictions, archive/validation boundaries, and separation of
-  source workflows from frozen empirical evidence. Documented the retained
-  regression environment without assigning a new software version or release.
+- Revised the README and Getting Started guide; added guidance on stochastic
+  constraints and on integrating a new solver.
+- Recorded the verification history of the corrections and the development
+  revisions used for the inventory and BBOB studies.
+- Aligned the inventory documentation with the unpaired comparison of
+  validated costs.
 
 ## Public source snapshot (unversioned)
 

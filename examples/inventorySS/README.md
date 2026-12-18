@@ -53,21 +53,24 @@ optimisation
   -> aggregate reporting
 ```
 
-The frozen benchmark contains 20 macro-replications for each of
-`RandomSearch` and `ArchiveBandSearch`. Optimisation-time estimates are search
-information; validation-time estimates are separate reporting evidence. All
-40 optimisation runs produced estimated-feasible recommendations, and 38 of
-the 40 recommendations were feasible under separate validation. Pairwise
-solver differences were heterogeneous. These results do not establish general
-superiority of either solver.
+The study reported in the associated article contains 20 macroreplications
+for each of `RandomSearch` and `ArchiveBandSearch`, executed with development
+revision `1a0de46` of the code released here. Each solver run uses 250
+optimisation replications (10,000 in total), and each recommendation receives
+200 fresh validation replications (8,000 in total).
 
-Each solver run uses 250 optimisation replications; the 40 runs therefore
-account for 10,000 optimisation replications. Each recommendation receives
-200 additional validation replications (8,000 in total). Only 18 of the 20
-index-matched RS--ABS comparisons meet the validation-feasibility eligibility
-rule. Index matching does not produce paired stochastic observations or
-justify paired statistical inference; no cross-solver common random numbers
-were used.
+All 40 recommendations were estimated feasible during optimisation. Fresh
+validation classified 38 as feasible and reclassified 2, both close to the
+service limit. Optimisation-time estimates determine the recommendation;
+validation-time estimates are the reported assessment.
+
+The runs do not share random numbers across solvers, so validated costs are
+compared between solvers as unpaired samples (20 recommendations per solver,
+or the 19 validation-feasible recommendations of each). The benchmark export
+also tabulates index-matched RS--ABS differences for the 18 index pairs in
+which both recommendations are validation-feasible. Equal run indices are
+identifiers only, so these differences are descriptive and do not support
+paired inference.
 
 ## Published-reference consistency study
 
@@ -145,4 +148,5 @@ primary empirical evidence as a read-only input and must not modify or replace
 it. The retained packages are identified as `SBSO-inventorySS-benchmark-v1`
 and `SBSO-inventorySS-published-reference-v1`; these evidence packages are
 separate from the Git source checkout. Generated publication artifacts remain
-derived reporting assets rather than primary stochastic evidence.
+derived reporting assets rather than primary stochastic evidence. This
+repository does not provide access to the evidence packages.

@@ -1,98 +1,88 @@
 # Getting Started with SBSO
 
-*A practical step-by-step guide for MATLAB users*
-
-This guide is for people who know basic MATLAB but are new to **SBSO (Stochastic Black-Box Simulation Optimisation)**. You do not need to understand the internal toolbox classes before running your first example.
-
-**Your learning path:** set up SBSO → run a small optimisation → inspect the recommendation → validate it with separate simulation evidence → connect your own simulation.
+This guide is for MATLAB users who are new to SBSO. It starts with a complete optimisation and validation run on a built-in example, then shows how to connect your own simulation model, add stochastic constraints, choose a solver and integrate a new one.
 
 ## Contents
 
-**Part I — Your first successful run**
+**Part I: First run**
 
-1. [Welcome: what SBSO does](#1-welcome-what-sbso-does)
+1. [What SBSO does](#1-what-sbso-does)
 2. [Before you begin](#2-before-you-begin)
 3. [Set up SBSO in MATLAB](#3-set-up-sbso-in-matlab)
 4. [Run your first optimisation and validation](#4-run-your-first-optimisation-and-validation)
 5. [Understand the results](#5-understand-the-results)
 
-**Part II — The essential controls**
+**Part II: Essential controls**
 
 6. [Change the optimisation settings](#6-change-the-optimisation-settings)
 7. [Choose a solver](#7-choose-a-solver)
 8. [Explore the other examples](#8-explore-the-other-examples)
 
-**Part III — Use SBSO with your own simulation**
+**Part III: Your own models and solvers**
 
 9. [Connect your own simulation model](#9-connect-your-own-simulation-model)
-10. [Save and interpret your results](#10-save-and-interpret-your-results)
-11. [Troubleshooting](#11-troubleshooting)
-12. [Where to go next](#12-where-to-go-next)
+10. [Add stochastic constraints](#10-add-stochastic-constraints)
+11. [Save and interpret your results](#11-save-and-interpret-your-results)
+12. [Integrate your own solver](#12-integrate-your-own-solver)
+13. [Troubleshooting](#13-troubleshooting)
+14. [Where to go next](#14-where-to-go-next)
 
 ---
 
-## Part I — Your first successful run
+## Part I: First run
 
-### 1. Welcome: what SBSO does
+### 1. What SBSO does
 
-Suppose you have a simulator that calculates the operating cost of a system. You can change a few inputs, but each run gives a slightly different cost because demand, arrivals, processing times, or other factors are random.
+Suppose you have a simulator that returns the operating cost of a system. You can change a few inputs, but each run gives a slightly different cost because demand, arrivals or processing times are random. SBSO searches for good input decisions when every evaluation is a noisy Monte Carlo estimate and the number of simulation runs is limited.
 
-SBSO helps you **search for useful input decisions when simulator outputs are noisy and simulation effort is limited**.
-
-| Term | Plain-language meaning |
+| Term | Meaning |
 | --- | --- |
-| **Candidate** | One decision to try, such as two inventory parameters or two operating settings. |
-| **Simulation replication** | One stochastic simulation run at that candidate. Repeating it produces more evidence. |
-| **Objective estimate** | A Monte Carlo summary of the observed simulation outcomes. |
-| **Optimisation budget** | The amount of simulation effort allowed during the search. |
-| **Provisional recommendation** | A decision proposed by the solver using the evidence collected during optimisation. |
-| **Post-optimisation validation** | A separate stochastic assessment of a selected decision, after the search is complete. |
+| Candidate | One decision to evaluate, such as two inventory parameters. |
+| Replication | One stochastic simulation run at a candidate. |
+| Objective estimate | The sample mean of the replications, with a confidence half-width. |
+| Optimisation budget | The number of replications the search may use. |
+| Recommendation | The decision the solver returns, chosen from evidence collected during the search. |
+| Post-optimisation validation | A fresh set of replications at the recommendation, run after the search has finished. |
 
 A typical SBSO experiment follows this sequence:
 
 ```text
-Define a problem and its simulation
-    -> choose a supported solver and effort budget
-    -> evaluate candidate decisions during optimisation
-    -> obtain a provisional recommendation
-    -> evaluate the selected decision in a separate validation stage
-    -> inspect and report the evidence
+Define the problem and its simulator
+    -> choose a solver and an optimisation budget
+    -> evaluate candidates during the search
+    -> obtain a recommendation
+    -> validate the recommendation with fresh replications
+    -> report both stages
 ```
 
-Here, **post-optimisation validation** means reassessing a selected decision using additional simulation evidence. It does **not** mean verifying or validating whether the simulation model accurately represents a real system.
-
-SBSO **does not guarantee** that the recommendation is globally optimal or exactly feasible. The evidence is based on finite stochastic samples. You will see both optimisation and separate validation in your first example.
+Post-optimisation validation reassesses a selected decision with new simulation output. It is not validation of the simulation model against a real system. Because all estimates come from finite samples, the recommendation is a well-supported decision under the budget, not a certified optimum.
 
 ### 2. Before you begin
 
-You will need:
+You need:
+- MATLAB, with basic familiarity with the Command Window and the Editor.
+- The SBSO repository, cloned or downloaded from [GitHub](https://github.com/EhsanPouryousefzadeh/SBSO).
 
-- MATLAB and basic familiarity with the Command Window and MATLAB Editor.
-- The SBSO repository, downloaded or cloned from [GitHub](https://github.com/EhsanPouryousefzadeh/SBSO).
-- Permission to run local MATLAB scripts.
+The tutorial workflows are documented as executed under MATLAB R2026a Update 4 at revision `bbff551`. For revision `5f920e5`, the options and methods used in this guide were checked by static inspection of the source; the tutorial was not rerun at that revision. R2026a Update 4 is the tested release; a minimum supported release has not been determined. `MeanEstimator` computes Student-t quantiles with the core MATLAB function `betaincinv`, so no toolbox is needed for confidence half-widths.
 
-**Tested environment:** These tutorial workflows were exercised with MATLAB **R2026a Update 4** at SBSO revision `bbff5510fad9f033e22c05a99c8ba8b6f5fafe8d`. This identifies a tested configuration, not the minimum supported MATLAB version or a guarantee of identical stochastic outputs on other systems.
+Toolboxes are needed only for specific workflows:
+- `GaussianProcessBO` requires the Statistics and Machine Learning Toolbox.
+- The parallel BBOB Tier-C runners require the Parallel Computing Toolbox.
 
-The first `RandomSearch` example does **not** use MathWorks `bayesopt`. `GaussianProcessBO` requires **Statistics and Machine Learning Toolbox**; the *parallel* BBOB Tier-C runners additionally require **Parallel Computing Toolbox**. Not every toolbox is needed for every lesson. For finite-sample uncertainty intervals, `MeanEstimator` calculates Student-t quantiles using `betaincinv`; it does not switch between `tinv` and a normal-quantile approximation based on installed toolboxes. Check `betaincinv` availability when establishing compatibility with a particular MATLAB release.
-
-For the lessons below, **the repository root** means the folder containing `src`, `scripts`, `examples`, and `README.md`.
+In this guide, the repository root is the folder that contains `src`, `scripts`, `examples` and `README.md`.
 
 ### 3. Set up SBSO in MATLAB
 
-**What you will do:** make SBSO's MATLAB package available in the current MATLAB session.
-
 1. Open MATLAB.
-2. Set **Current Folder** to your SBSO repository root.
-3. Paste these commands into the Command Window:
+2. Set the Current Folder to the repository root.
+3. Run:
 
 ```matlab
 addpath(fullfile(pwd, 'scripts'));
 setupPath;
 ```
 
-You should see a message saying that SBSO's `src` folder was added to the MATLAB path.
-
-Check which copy MATLAB will use:
+MATLAB prints a message saying that the SBSO `src` folder was added to the path. To check which copy MATLAB will use:
 
 ```matlab
 which -all sbso.core.Problem
@@ -100,15 +90,11 @@ which -all sbso.core.EvaluationOracle
 which -all runAllTests
 ```
 
-The first resolved SBSO classes should come from **your intended repository's `src` folder**. If MATLAB also lists another SBSO checkout, check path precedence before continuing. Do not add the entire repository recursively with `addpath(genpath(...))`.
-
-**Next:** keep MATLAB in the repository root for the built-in example.
+The first result should be in the `src` folder of the repository you intend to use. If another SBSO checkout is listed, fix the path order before continuing. Do not add the whole repository with `addpath(genpath(...))`.
 
 ### 4. Run your first optimisation and validation
 
-**What you will do:** optimise a small two-decision noisy quadratic and then assess the recommendation using separate simulation replications.
-
-In MATLAB, with Current Folder still set to the repository root:
+This step optimises a two-dimensional noisy quadratic with `RandomSearch` and then validates the recommendation with fresh replications. With the Current Folder still set to the repository root:
 
 ```matlab
 addpath(fullfile(pwd, 'examples', 'noisyQuadratic'));
@@ -116,25 +102,21 @@ addpath(fullfile(pwd, 'examples', 'noisyQuadratic'));
 workflow = run_noisy_quadratic_random_search_validation();
 ```
 
-This existing SBSO example uses `RandomSearch`. Under its default settings, it requests:
+The default settings request:
 
-| Work | Default configuration | Simulation replications if completed |
+| Stage | Default configuration | Replications if completed |
 | --- | --- | ---: |
 | Optimisation | 10 candidates × 5 replications each | 50 |
-| Separate validation | 1 provisional recommendation × 100 replications | 100 |
-| **Both stages** | | **150** |
+| Validation | 1 recommendation × 100 replications | 100 |
+| Total | | 150 |
 
-**What happened?** `RandomSearch` sampled candidate decisions and obtained stochastic evaluations through `EvaluationOracle`. The solver returned a provisional recommendation. `ValidationProtocol` then evaluated that recommendation with its own validation allowance. Validation did **not** continue the finished search or update its archive.
+`RandomSearch` sampled candidates and obtained their estimates through `EvaluationOracle`, then returned a recommendation. `ValidationProtocol` evaluated that recommendation within its own allowance of 100 replications. Validation does not continue the finished search or change its archive. The variable `workflow` holds both results.
 
-The variable `workflow` contains the search result and the separate validation result. **Running this command performs new stochastic evaluations**; it does not reproduce separately retained empirical study results.
-
-> **If you see a different objective value from another demonstration:** this is a stochastic example. Compare configurations and recorded provenance before interpreting differences. Do not treat any single result as a numerical acceptance target.
+Each run performs new stochastic evaluations. Different seeds or MATLAB environments can give different numbers, so compare configurations and recorded provenance before comparing results.
 
 ### 5. Understand the results
 
-**What you will do:** inspect what SBSO searched, what it recommended, and what its separate validation found.
-
-Run the following commands, one group at a time:
+Inspect the search:
 
 ```matlab
 % Search-level summary
@@ -150,9 +132,12 @@ workflow.optimisation.solverResult.archiveTable()
 workflow.optimisation.solverResult.traceTable()
 ```
 
-In the solver summary, look for fields such as `TerminationStatus`, `NumCandidateEvaluations`, `NumReplications`, and `IncumbentObjectiveEstimate`. These describe **optimisation-time** work and estimates.
+In the solver summary, the main fields are:
+- `TerminationStatus` and `TerminationReason`;
+- `NumCandidateEvaluations` and `NumReplications`;
+- `IncumbentObjectiveEstimate`, the recommendation's estimate from the search.
 
-Now inspect the separate assessment:
+Inspect the validation:
 
 ```matlab
 % Validation-level summary
@@ -162,38 +147,32 @@ workflow.validationResult.toTable()
 workflow.validationResult.candidateTable()
 ```
 
-Look for `Status`, `TotalValidationReplications`, `SelectedObjectiveEstimate`, and `SelectedObjectiveHalfWidth` in the validation summary. The validation mean and optimisation-time incumbent estimate need not be identical: they come from different finite samples. For the completed default example, confirm **50** in the optimisation summary's `NumReplications` and **100** in the validation summary's `TotalValidationReplications`; also inspect `TerminationStatus` and validation `Status`. Report actual counts if a run ends early.
-
-**How to recognise a completed first run:** With the default settings, a normally completed run has 10 candidate evaluations, 50 optimisation replications, and 100 validation replications. Check status fields as well as the counts:
-
-| Result field | What it tells you |
+| Field | Meaning |
 | --- | --- |
-| `TerminationStatus` | Why the **optimisation** stopped. In a normally completed configured search, inspect the accompanying `TerminationReason`; do not assume every termination indicates success. |
-| `NumCandidateEvaluations` / `NumReplications` | How many candidate evaluations and individual stochastic replications the **search** actually performed. |
-| `IncumbentObjectiveEstimate` | The provisional recommendation's **optimisation-time** objective estimate, not its final validated performance. |
-| Validation `Status` / `TotalValidationReplications` | Whether the **separate assessment** completed, and how many validation replications were actually used. |
-| `SelectedObjectiveEstimate` / `SelectedObjectiveHalfWidth` | Validation-time estimate and reported uncertainty half-width for the selected candidate. These are finite-sample summaries, not exact performance certificates. |
+| `TerminationStatus` | Why the search stopped; read it together with `TerminationReason`. |
+| `NumCandidateEvaluations` / `NumReplications` | Candidate evaluations and replications the search actually used (10 and 50 by default). |
+| `IncumbentObjectiveEstimate` | The recommendation's estimate from search-time evidence. |
+| Validation `Status` / `TotalValidationReplications` | Whether validation completed, and the replications it used (100 by default). |
+| `SelectedObjectiveEstimate` / `SelectedObjectiveHalfWidth` | The validation estimate and its confidence half-width. |
 
-For deeper inspection, the individual retained validation evaluation result is available through:
+The search estimate and the validation estimate usually differ because they come from different samples. The validation estimate is the one to report as the assessment of the recommendation. The full validation evidence for a candidate is available as an `EvaluationResult`:
 
 ```matlab
 validationEvidence = workflow.validationResult.evaluationResult(1);
 validationEvidence.toTable()
 ```
 
-The first example evaluates one recommendation, so candidate index `1` is appropriate. A reported uncertainty half-width is an estimator-based summary under its assumptions, **not** proof of independent sampling, exact feasibility, or a certified bound on an unknown expected objective.
+The first example validates one recommendation, so candidate index `1` is the right one.
 
-**You have now completed the full first SBSO lifecycle:** optimise → recommend → validate → inspect.
+You have now completed the SBSO lifecycle: optimise, recommend, validate and inspect.
 
 ---
 
-## Part II — The essential controls
+## Part II: Essential controls
 
 ### 6. Change the optimisation settings
 
-**What you will do:** control how much stochastic evaluation effort is spent in each stage.
-
-Try a smaller configuration using the **name-value parameters actually accepted by this example**:
+The example accepts name-value options that set the effort in each stage:
 
 ```matlab
 smallRun = run_noisy_quadratic_random_search_validation( ...
@@ -205,9 +184,9 @@ smallRun.optimisation.solverResult.toTable()
 smallRun.validationResult.toTable()
 ```
 
-If completed, the example uses **6 × 4 = 24 optimisation replications**, followed by **30 validation replications**. A *candidate evaluation* is not the same as a *replication*: an evaluation may consist of several simulation replications.
+This run uses 6 × 4 = 24 optimisation replications and 30 validation replications. A candidate evaluation can consist of several replications, so the two counts differ.
 
-The example also accepts separate RNG settings:
+Random numbers are controlled separately for candidate sampling, optimisation and validation:
 
 ```matlab
 seededRun = run_noisy_quadratic_random_search_validation( ...
@@ -216,15 +195,15 @@ seededRun = run_noisy_quadratic_random_search_validation( ...
     'ValidationGlobalSeed', 67890);
 ```
 
-- `CandidateSeed` controls the solver's sampling of decision candidates.
-- `OptimisationGlobalSeed` contributes to the optimisation simulation RNG schedule.
-- `ValidationGlobalSeed` contributes to a separately configured validation RNG schedule.
+- `CandidateSeed` controls the solver's sampling of candidates.
+- `OptimisationGlobalSeed` sets the random-number schedule of the optimisation simulations.
+- `ValidationGlobalSeed` sets the random-number schedule of the validation simulations.
 
-**Recorded distinct seeds alone do not establish statistical independence**, and replay may depend on the simulator and MATLAB execution environment. See [Reproducibility](REPRODUCIBILITY.md).
+Different global seeds change the derived schedules, but they do not by themselves guarantee non-overlapping random numbers or statistical independence. When a study needs separate randomness for optimisation and validation, configure separate allocations and check them; see [Reproducibility](REPRODUCIBILITY.md) for the available preflight checks.
 
-#### Optional: assess a shortlist rather than one incumbent
+#### Validate a shortlist instead of one recommendation
 
-This existing wrapper can also select an optimisation-time archive shortlist and validate each member:
+The example can also take the best few archive records and validate each of them:
 
 ```matlab
 shortlistRun = run_noisy_quadratic_random_search_validation( ...
@@ -236,78 +215,68 @@ shortlistRun = run_noisy_quadratic_random_search_validation( ...
 shortlistRun.validationResult.candidateTable()
 ```
 
-This example requires at least two available archive candidates. Here the validation allowance is **2 × 20 = 40 replications**. The final selection can use validation evidence to choose between shortlisted candidates; therefore its reported estimate can be affected by **finite-sample selection effects**. The completed optimisation remains unchanged.
+This needs at least two archive candidates. The validation allowance here is 2 × 20 = 40 replications. When validation estimates are used to choose among several candidates, the estimate of the chosen candidate is affected by that selection; an unbiased assessment of it needs further independent replications.
 
-The wrapper does **not** accept arbitrary underlying solver options such as `MaxOptimisationReplications`. Use its documented name-value inputs or construct the solver directly as shown in Section 9.
+The example accepts only the options shown above. To set other solver options, such as `MaxOptimisationReplications`, construct the solver directly as in Section 9.
 
 ### 7. Choose a solver
 
-This public SBSO checkout provides **four implemented solver classes**, summarised below. They share evidence infrastructure, but **do not have identical capabilities**. Consult the [root README](../README.md) for the supported scope and restrictions of each solver.
+The four solvers share the evaluation, archive, budget and validation infrastructure, but their scopes differ:
 
-| Solver | Decisions | Objective | Stochastic constraints | Beginner guidance |
+| Solver | Decisions | Objective | Stochastic constraints | Notes |
 | --- | --- | --- | --- | --- |
-| `RandomSearch` | Continuous or integer boxes | Minimise or maximise | Supported | Start here; random candidate proposals. |
-| `ArchiveBandSearch` (ABS) | Continuous or integer boxes | Minimise or maximise | Supported | An archive-guided, researcher-defined solver example. |
-| `SPSA` | Continuous box | Minimise | Not supported | Stochastic approximation; final iterate may not have been directly evaluated during search. |
-| `GaussianProcessBO` | Continuous box | Minimise | Not supported | Uses MathWorks `bayesopt`; requires Statistics and Machine Learning Toolbox. |
+| `RandomSearch` | Continuous or integer box | Minimise or maximise | Supported | Good starting point; random proposals. |
+| `ArchiveBandSearch` (ABS) | Continuous or integer box | Minimise or maximise | Supported | Ranks candidates using the pooled archive records. |
+| `SPSA` | Continuous box | Minimise | Not supported | Stochastic approximation; the returned final iterate need not have been evaluated itself. |
+| `GaussianProcessBO` | Continuous box | Minimise | Not supported | Uses MathWorks `bayesopt`; requires the Statistics and Machine Learning Toolbox. |
 
-You can inspect small existing solver workflows in [`examples/noisyQuadratic`](../examples/noisyQuadratic). For example:
+Each solver has small workflows in [`examples/noisyQuadratic`](../examples/noisyQuadratic). For example:
 
 ```matlab
 absWorkflow = run_noisy_quadratic_archive_band_search_validation();
 absWorkflow.validationResult.toTable()
 ```
 
-To try SPSA or GPBO, use the corresponding `run_noisy_quadratic_spsa_validation` or `run_noisy_quadratic_gaussian_process_bo_validation` workflow in the same folder, after checking dependencies. These workflows are integration demonstrations, **not** evidence that one solver is generally better than another.
-
-ABS uses heuristic archive-derived spatial quantities under Monte Carlo noise. Its bands are not certified Lipschitz bounds or confidence statements.
+`run_noisy_quadratic_spsa_validation` and `run_noisy_quadratic_gaussian_process_bo_validation` work the same way. These workflows show how each solver is integrated; they are not performance comparisons.
 
 ### 8. Explore the other examples
 
-Once the noisy quadratic is familiar, the repository offers two application families:
+- **[Inventory (s,S) example](../examples/inventorySS/README.md):** integer decisions, a stochastic service constraint and separate validation. Start with `run_inventory_ss_random_search.m` or `run_inventory_ss_archive_band_search.m`.
+- **[Noisy BBOB example](../examples/bbobNoisy/README.md):** continuous noisy test functions with small workflows for all four solvers. Start with `run_bbob_noisy_random_search.m`.
 
-- **[Inventory `(s,S)` example](../examples/inventorySS/README.md)** — bounded integer decisions, a stochastic service constraint, separate validation, and a published-reference numerical-consistency exercise. Start with the individual `run_inventory_ss_random_search.m` or `run_inventory_ss_archive_band_search.m` script, not the full benchmark.
-- **[Noisy BBOB example](../examples/bbobNoisy/README.md)** — continuous stochastic problems with four small solver workflows, plus a larger Tier-C research-study protocol. Start with an individual `run_bbob_noisy_random_search.m` workflow, not the full Tier-C study.
-
-Read each example's README before running it. The full inventory benchmark and BBOB Tier-C workflows are research experiments with substantial replication counts and specific evidence-provenance requirements. They are **not introductory exercises**, and their retained empirical study outputs are maintained separately from the public source checkout.
+Both folders also contain the full study workflows of the associated article. These are large experiments with fixed protocols and provenance checks. Read the example README before running them.
 
 ---
 
-## Part III — Use SBSO with your own simulation
+## Part III: Your own models and solvers
 
 ### 9. Connect your own simulation model
 
-**What you will do:** create a simple stochastic operating-cost simulator, give SBSO two bounded decision variables, run `RandomSearch`, and assess the recommendation separately.
+This section builds a small stochastic cost simulator, defines two bounded decisions, runs `RandomSearch` and validates the recommendation. It uses `FunctionSimulator`, `BoxSpace`, `MeanEstimator`, `RNGManager`, `Problem`, `RandomSearch` and `ValidationProtocol`, and requires no change to the SBSO source.
 
-This lesson introduces the actual `FunctionSimulator`, `BoxSpace`, `MeanEstimator`, `RNGManager`, `Problem`, `RandomSearch`, and `ValidationProtocol` interfaces. It requires **no changes inside SBSO's `src` folder**.
-
-#### The SBSO components you are connecting
-
-The full script uses several classes, but **you do not need to implement these classes yourself**. The main changes for a real application are your simulator, valid decision bounds, response mapping, and experimental settings.
-
-| Component | Role in the example | When adapting your model |
+| Component | Role | What to change for your model |
 | --- | --- | --- |
-| `myStochasticCostSimulator` | Performs **one stochastic replication** at a supplied decision. | **Replace its function body** with your simulation and use `context.Stream` for random draws. |
-| `BoxSpace` | Defines which continuous decisions are allowed. | **Change the bounds** (and dimension); use a supported integer space when needed. |
-| `FunctionSimulator` and `ObjectiveMap` | Connect the function to SBSO and extract its objective response. | Keep the adapter pattern; **update the function handle and output mapping**. |
-| `MeanEstimator` | Summarises replicated observations and uncertainty. | Usually keep for the first experiment; choose and justify another estimator only if needed. |
-| `RNGManager` | Supplies the stochastic replication contexts and streams. | Keep controlled streams; record and configure the intended seeds and RNG protocol. |
-| `Problem` | Collects the static simulation problem definition. | Update its identity and model-specific components consistently for search and validation. |
-| `RandomSearch` | Selects candidates within the optimisation allowance. | Start with it; adjust candidate count, replications and seed for your study. |
-| `ValidationProtocol` | Separately assesses the returned recommendation. | Choose an explicit validation replication allowance; do not use it to resume search. |
+| `myStochasticCostSimulator` | Runs one replication at a decision | Replace the body with your simulation; draw random numbers from `context.Stream`. |
+| `BoxSpace` | Defines the allowed continuous decisions | Set the bounds and dimension; use `IntegerBoxSpace` for integer decisions. |
+| `FunctionSimulator`, `ObjectiveMap` | Connect the function to SBSO and extract the objective | Update the function handle and the output mapping. |
+| `MeanEstimator` | Sample mean and confidence half-width | Usually keep. |
+| `RNGManager` | Supplies the random-number stream of each replication | Set and record the seeds and the protocol identifier. |
+| `Problem` | Collects the problem definition | Give it a name and identifier for your model. |
+| `RandomSearch` | Proposes and evaluates candidates | Set the number of candidates, replications and seed. |
+| `ValidationProtocol` | Validates the recommendation | Set an explicit validation allowance. |
 
-#### Step A — Create your own working folder
+#### Step A: Create a working folder
 
-Outside the SBSO repository, create a folder such as `SBSO_Tutorial`. In MATLAB Editor, create **two files** in that folder:
+Outside the SBSO repository, create a folder such as `SBSO_Tutorial` containing two files:
 
-1. `myStochasticCostSimulator.m` — your one-replication simulation function.
-2. `myFirstSBSOExperiment.m` — the experiment that runs optimisation and validation.
+1. `myStochasticCostSimulator.m`, the one-replication simulator;
+2. `myFirstSBSOExperiment.m`, the experiment script.
 
-Run `setupPath` from Section 3 in the same MATLAB session. Then use MATLAB's **Current Folder** browser to switch to your `SBSO_Tutorial` folder. Both custom files must be in that current folder, or otherwise on the MATLAB path.
+Run `setupPath` (Section 3) in the same MATLAB session, then make `SBSO_Tutorial` the Current Folder.
 
-#### Step B — Write one simulation replication
+#### Step B: Write one simulation replication
 
-Save the following complete MATLAB function as **`myStochasticCostSimulator.m`**:
+Save this function as `myStochasticCostSimulator.m`:
 
 ```matlab
 function output = myStochasticCostSimulator(x, context)
@@ -328,15 +297,13 @@ output = struct('objective', meanCost + noise);
 end
 ```
 
-The model's two decision values lie in `[0,4]`. A single call returns **one noisy scalar cost** in the `objective` field. The simulation does not try to optimise itself; it only evaluates a decision.
+Each call returns one noisy cost in the field `objective`. The expected cost is $\mathbb{E}[Y(x)] = 10 + (x_1-1)^2 + 1.5(x_2-2)^2$, with minimum 10 at $x=(1,2)$ inside the box $[0,4]^2$. Individual observations can fall below 10, and a short random search will not necessarily return $(1,2)$.
 
-For this particular toy model, the **expected** cost is $\mathbb{E}[Y(x)] = 10 + (x_1-1)^2 + 1.5(x_2-2)^2$, with a minimum of **10** at $x=(1,2)$ within the decision box. Individual noisy observations can fall below 10, and finite-budget `RandomSearch` is not guaranteed to return $x=(1,2)$. This reference is for understanding the simulator, not for certifying solver convergence.
+`context.Stream` is the replication's random-number stream, created by `RNGManager`. Draw all random numbers from it rather than from the global generator, so that each replication is controlled and recorded.
 
-`context.Stream` comes from the SBSO RNG manager. Use this supplied stream for stochastic draws rather than calling the uncontrolled global `randn` inside your simulation. In your real model, this function would instead perform one actual simulation replication and return the response values your `ObjectiveMap` needs.
+#### Step C: Configure, optimise and validate
 
-#### Step C — Configure, optimise, and validate
-
-Save the following complete MATLAB script as **`myFirstSBSOExperiment.m`** in the same folder:
+Save this script as `myFirstSBSOExperiment.m` in the same folder:
 
 ```matlab
 % Run from your SBSO_Tutorial folder after Section 3 setup.
@@ -412,40 +379,60 @@ validationResult.toTable()
 validationResult.candidateTable()
 ```
 
-**Run this file:** With your `SBSO_Tutorial` folder selected as the MATLAB Current Folder, enter `myFirstSBSOExperiment` in the Command Window and press Enter.
+Run it by typing `myFirstSBSOExperiment` in the Command Window.
 
-**What you should observe:** if this illustrative experiment completes normally, the search accounts for **32 optimisation replications**, and validation uses **40 additional replications** to assess the provisional incumbent. The returned objective estimates are stochastic; this guide does not prescribe exact numerical values for them.
-
-**How to interpret the custom experiment:** On normal completion, the expected effort counts are shown below. The objective estimates and recommended decision are stochastic outputs, not prescribed numerical answers.
-
-| Stage | Expected completed-run accounting | Interpretation |
+| Stage | Completed-run accounting | Role |
 | --- | --- | --- |
-| Optimisation | 8 candidate evaluations; 32 replications | Search-time evidence used to form a provisional recommendation. |
-| Separate validation | 1 selected candidate; 40 replications | Additional evidence for the selected decision, without modifying the optimisation archive. |
+| Optimisation | 8 candidate evaluations; 32 replications | Search-time evidence that determines the recommendation |
+| Validation | 1 candidate; 40 replications | Fresh evidence that assesses the recommendation |
 
-The two objective estimates may differ because they use different finite samples. An observed estimate can even fall below the model's minimum **expected** cost of `10` without contradicting the mathematical model. Neither a narrow reported interval nor a single successful run establishes exact performance, exact feasibility, or convergence.
+`optimisationResult.NumReplications` and `validationResult.TotalValidationReplications` give these counts. Validation does not modify the optimisation result, archive, trace or budget.
 
-**Why are there two `Problem` objects?** They describe the *same* model and decision space but have separately configured RNG managers for the two evidence stages. A separate `Problem` object is a convenient tutorial choice, **not** a mandatory requirement of the validation API. Distinct seeds and separate objects do not, by themselves, prove statistical independence.
+The script uses two `Problem` objects that describe the same model with different random-number managers for optimisation and validation. This gives validation its own random-number configuration; it does not by itself guarantee that the two schedules do not overlap, which a study should configure and check as described in [Reproducibility](REPRODUCIBILITY.md). `ValidationProtocol` itself accepts any `Problem` for the same model.
 
-You can access `optimisationResult.NumReplications` and `validationResult.TotalValidationReplications` to check the accounted effort, or inspect the corresponding summary tables. Validation **does not alter** the original optimisation result, archive, trace, or budget.
+#### Step D: Adapt it to your simulator
 
-#### Step D — What to change for your actual simulator
+Keep the interface `output = myStochasticCostSimulator(x, context)` and replace the body with one replication of your model. Then update:
+- the `BoxSpace` bounds, or use `IntegerBoxSpace` for integer decisions;
+- the simulator output and `ObjectiveMap`;
+- the problem name, `ProblemId` and simulator metadata (for example a model version);
+- the solver and the optimisation budget;
+- the validation allowance.
 
-Replace the toy function body with one real simulation replication while preserving the two-argument `output = myStochasticCostSimulator(x, context)` interface. Then update:
+### 10. Add stochastic constraints
 
-- The `BoxSpace` bounds to match your valid continuous decisions (or use `IntegerBoxSpace` for supported integer workflows).
-- The simulator output and `ObjectiveMap` to reflect your response of interest.
-- The model name and `ProblemId`, and descriptive simulator metadata. Retain the actual simulator source and version separately; metadata alone is not a guarantee of model equivalence or archive-compatibility enforcement.
-- Solver choice and finite simulation budgets to match your experiment.
-- The validation configuration to give an explicit, separate assessment allowance.
+`RandomSearch` and `ArchiveBandSearch` support stochastic constraints; `SPSA` and `GaussianProcessBO` do not. A constraint is written as a residual $g_j(x) \le 0$. A physical requirement $r_j(x) \le b_j$ becomes $g_j(x) = r_j(x) - b_j$. The residual is returned by a `ConstraintMap` with the same signature as `ObjectiveMap`. It may return a numeric scalar or vector, or a struct with one scalar field per constraint.
 
-For stochastic constraints, see the [inventory example](../examples/inventorySS/README.md) and the `ConstraintMap`/`FeasibilityAudit` source interfaces. Do not add a constraint to the `SPSA` or `GaussianProcessBO` examples: those public solver implementations do not support stochastic constraints.
+`sbso.constraints.FeasibilityAudit` decides feasibility from the estimated residuals:
+- `'point-estimate'` (the default) accepts a decision when $\hat g_j \le \varepsilon_j$;
+- `'uncertainty-aware'` accepts a decision when $\hat g_j + h_j \le \varepsilon_j$, where $h_j$ is the confidence half-width.
 
-### 10. Save and interpret your results
+The tolerance $\varepsilon_j$ is set with `'Tolerance'` and defaults to 0.
 
-**What you will do:** export small summary tables outside the source repository.
+The inventory example (`examples/inventorySS/makeInventorySSProblem.m`) uses this pattern with a service limit of 0.10:
 
-The following example exports the **built-in** `workflow` created in Section 4. If you restarted MATLAB or cleared the workspace, rerun Section 4 first:
+```matlab
+feasibilityAudit = sbso.constraints.FeasibilityAudit( ...
+    'Rule', 'point-estimate', ...
+    'Tolerance', 0, ...
+    'ConstraintNames', "unmetDemandFractionLimit", ...
+    'Name', 'inventorySSPointEstimateFeasibilityAudit');
+
+% passed to sbso.core.Problem together with
+%   'ConstraintMap', @localConstraintResponse, ...
+%   'FeasibilityAudit', feasibilityAudit, ...
+
+function value = localConstraintResponse(output, ~, ~)
+value = struct( ...
+    'unmetDemandFractionLimit', output.delta_N - 0.10);
+end
+```
+
+With constraints, the default incumbent rule `'feasible-min-objective'` recommends the best estimated-feasible record. If no record is estimated feasible, `RandomSearch` and `ArchiveBandSearch` return the least-violating record as a diagnostic fallback and report this in `TerminationStatus` (`completed-no-feasible-incumbent` for `RandomSearch`, `no-feasible-incumbent` for `ArchiveBandSearch`) and `TerminationReason`. Always inspect the recommendation's feasibility classification and the termination information before reporting it. Validation re-estimates both the objective and the constraints, so a recommendation can be reclassified with fresh evidence. Report the validation classification together with the search-time one.
+
+### 11. Save and interpret your results
+
+This example exports the summaries of the built-in `workflow` from Section 4 to a folder outside the repository:
 
 ```matlab
 outputFolder = fullfile(tempdir, 'SBSO_GettingStarted_Results');
@@ -464,39 +451,83 @@ writetable(validationSummary, ...
 outputFolder
 ```
 
-`tempdir` is used so the example does not add generated outputs to your Git repository. **Temporary files may be cleared**; choose a permanent folder outside the repository for real research records.
+`tempdir` keeps generated files out of the Git repository, but temporary folders may be cleared; use a permanent folder for research records. For the custom experiment in Section 9, use `optimisationResult.toTable()` and `validationResult.toTable()` in place of the two `workflow` expressions.
 
-For your **custom simulator experiment** from Section 9, the analogous tables are `optimisationResult.toTable()` and `validationResult.toTable()`. Substitute those two expressions for the `workflow` assignments above when exporting the custom results; the two exercises do not create the same workspace variable names.
+The CSV files are summaries. For research use, also keep:
+- the Git revision;
+- the MATLAB and toolbox versions;
+- the simulator version;
+- the problem and solver configuration;
+- the random-number configuration;
+- the optimisation archive and trace (`archiveTable`, `batchesTable`, `traceTable`);
+- the validation results.
 
-These CSV files are convenient **summaries**, not complete stochastic evidence. For research use, also retain your exact Git revision, MATLAB/toolbox environment, simulator version, problem and solver configuration, RNG and replication-context provenance, optimisation archive/trace, and separate validation records. See [Reproducibility](REPRODUCIBILITY.md) for evidence and replay boundaries.
+[Reproducibility](REPRODUCIBILITY.md) describes what each record supports.
 
-Do not interpret a single observed estimate, a narrow interval, or a difference between two solver runs as proof of exact optimality, exact feasibility, or general algorithm superiority.
+### 12. Integrate your own solver
 
-### 11. Troubleshooting
+A new solver is a subclass of `sbso.core.Solver` with one method to implement, `result = solve(obj, problem)`, which must return an `sbso.core.SolverResult`. The base class keeps the name, identifier, options and metadata, and provides protected helpers for the common infrastructure. Solvers never call the simulator directly. Every evaluation goes through the problem's `EvaluationOracle`, so random-number control, estimation, feasibility assessment, archive admission and provenance are the same for every solver.
+
+`RandomSearch.solve` (`src/+sbso/+algorithms/RandomSearch.m`) is the reference implementation of this pattern:
+
+```matlab
+problem = obj.validateProblem(problem);
+oracle  = problem.createEvaluationOracle();
+archive = obj.createArchive(problem);
+budget  = obj.createBudgetController( ...
+    'MaxOptimisationReplications', maxReplications);
+trace   = obj.emptyTraceTable();
+
+while budget.canEvaluate(n)
+    x = ...;                                   % your candidate rule
+    evaluationResult = oracle.evaluate(x, n);  % n replications at x
+    archive.update(evaluationResult);          % admission-controlled pooling
+    budget.consume(n);
+    % update your search state from archive.getRecord(x) or evaluationResult
+end
+
+incumbentRecord = archive.getIncumbent("feasible-min-objective");  % minimisation
+result = obj.createSolverResult( ...
+    'Problem', problem, 'Archive', archive, ...
+    'IncumbentRecord', incumbentRecord, 'Budget', budget, ...
+    'Trace', trace, 'TerminationStatus', "completed", ...
+    'TerminationReason', "...", 'NumIterations', k, ...
+    'RuntimeSeconds', runtimeSeconds, ...
+    'Options', obj.Options, 'Metadata', obj.Metadata);
+```
+
+The outline leaves several responsibilities to your solver:
+- **Trace and iteration accounting:** append a row with `traceRow` after each evaluation and pass the number of completed iterations as `NumIterations`.
+- **Objective sense:** `archive.getIncumbent` minimises; for a maximisation problem, select the incumbent in the maximisation orientation, as `RandomSearch` does.
+- **Empty archive:** `getIncumbent` raises an error when nothing was evaluated; return a result without an incumbent and a status such as `no-evaluations`.
+- **No estimated-feasible record:** `'feasible-min-objective'` raises an error in that case; choose an explicit fallback, such as `'least-violating'`, and report it in `TerminationStatus` and `TerminationReason`.
+- **Valid result:** `createSolverResult` validates its inputs; pass the problem, archive, budget, trace and status that belong to the same run.
+
+This outline is taken from the `RandomSearch` source and is not a runnable file; `x`, `n`, `k`, `maxReplications` and `runtimeSeconds` stand for your own quantities. See `RandomSearch.m` for the complete version, including trace rows (`traceRow`), early termination, and incumbent selection for maximisation and for archives without an estimated-feasible record. `tests/unit/LocalConcreteSolver.m` is a minimal subclass that shows the constructor and the required return value.
+
+A solver written this way can use any recommendation rule; record its meaning in `TerminationReason` and the metadata so that results are interpreted correctly. Its recommendations can be validated with `ValidationProtocol` like those of the built-in solvers. `ArchiveBandSearch` shows how a search can use the pooled archive records themselves as the input to its candidate selection.
+
+### 13. Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
 | `Unrecognized function or variable 'setupPath'` | Start from the repository root and run `addpath(fullfile(pwd, 'scripts'))` first. |
 | MATLAB cannot find `sbso.core.Problem` | Run `setupPath`; inspect `which -all sbso.core.Problem`. |
-| MATLAB uses an older SBSO checkout | Inspect `which -all` and correct path order to select your intended checkout. |
-| MATLAB cannot find `myStochasticCostSimulator` | Save the function under that exact filename; make your own tutorial folder the Current Folder or put it on the MATLAB path. |
-| Error about `context.Stream` | Use `RNGManager(..., 'UseStreams', true)` and `randn(context.Stream)`; do not substitute an uncontrolled global RNG. |
-| Invalid decision bounds | Check dimension, finite values, and strict lower/upper bounds for `BoxSpace`. |
-| GPBO reports `bayesopt` unavailable | Install or enable Statistics and Machine Learning Toolbox, or use another supported solver. |
-| The solver stops early or reports exhausted budget | Inspect `TerminationStatus`, replication allowance, and candidate-evaluation limits; do not silently raise experimental budgets. |
-| Validation allowance is too small | Check `number of validated candidates × replications per candidate` against `MaxValidationReplications`. |
-| Objective values differ between runs | Verify seeds, simulator version, RNG mode, configuration, environment, and retained stochastic evidence before drawing conclusions. |
-| A constraint is estimated infeasible | Check the constraint definition and separate validation evidence; finite-sample estimates are not exact feasibility certificates. |
+| MATLAB uses another SBSO checkout | Inspect `which -all` and correct the path order. |
+| MATLAB cannot find `myStochasticCostSimulator` | Save the function under that exact file name in the Current Folder or on the path. |
+| Error about `context.Stream` | Use `RNGManager(..., 'UseStreams', true)` and draw with `randn(context.Stream)`. |
+| Invalid decision bounds | Check dimension, finite values and strict lower < upper bounds for `BoxSpace`. |
+| `bayesopt` unavailable | Install the Statistics and Machine Learning Toolbox, or use another solver. |
+| The solver stops early | Inspect `TerminationStatus`, `TerminationReason` and the budget settings. |
+| Validation allowance too small | Check validated candidates × replications per candidate against `MaxValidationReplications`. |
+| Results differ between runs | Compare seeds, simulator version, random-number mode, configuration and environment. |
+| Archive compatibility or seed-collision error | The evidence being combined is not compatible, or a seed would be reused. Correct the configuration; do not suppress the check. |
 
-If your workflow still fails, inspect the original exception and the specific MATLAB entry-point file before changing the toolbox implementation. Do not suppress RNG collision or archive compatibility errors simply to make a run complete.
+### 14. Where to go next
 
-### 12. Where to go next
-
-- **[SBSO root README](../README.md):** framework overview, four implemented public solvers and their supported scope, and quick start.
-- **[Reproducibility guide](REPRODUCIBILITY.md):** RNG protocols, archive compatibility, validation boundaries, and scientific evidence retention.
-- **[Inventory README](../examples/inventorySS/README.md)** and **[mathematical specification](../examples/inventorySS/PROBLEM_SPECIFICATION.md):** an integer constrained example.
-- **[BBOB-Noisy README](../examples/bbobNoisy/README.md):** four continuous solver examples and the larger Tier-C research workflow.
-- **[Tests and verification entry point](../scripts/runAllTests.m):** software checks; passing tests does not reproduce the manuscript's empirical studies.
-- **[Citation information](../CITATION.cff)** and **[licence](../LICENSE)** for academic and software use.
-
-**Remember the central SBSO distinction:** optimisation produces a *provisional recommendation from finite search evidence*; separate post-optimisation validation produces *additional finite-sample assessment evidence*, not a certificate of truth or a continuation of the completed search.
+- [README](../README.md): overview, solver scope and verification record.
+- [Reproducibility](REPRODUCIBILITY.md): random-number protocols, archive admission, validation and the study evidence.
+- [Inventory README](../examples/inventorySS/README.md) and [problem specification](../examples/inventorySS/PROBLEM_SPECIFICATION.md): a constrained integer application.
+- [BBOB-Noisy README](../examples/bbobNoisy/README.md): continuous test problems and the Tier-C study workflow.
+- [`scripts/runAllTests.m`](../scripts/runAllTests.m): the complete test suite, including the scientific-workflow tests.
+- [Citation information](../CITATION.cff) and [licence](../LICENSE).

@@ -4,7 +4,7 @@
 
 This document distinguishes **software verification**, **workflow conformance**, **stochastic-run replay**, **frozen empirical evidence checking**, and **publication reporting**. It applies to the source and tests in the checked-out revision; scientific claims and figures must be assessed against the separately retained evidence, not inferred from passing software tests alone.
 
-The frozen SBSO manuscript describes an explicit stochastic-evidence lifecycle: oracle evaluation, Monte Carlo estimation, compatibility-controlled pooling, solver-specific optimisation, provisional recommendation, separate post-optimisation validation, and reporting. The implementation is authoritative for the software capabilities described below.
+SBSO implements an explicit stochastic-evidence lifecycle: oracle evaluation, Monte Carlo estimation, admission-controlled pooling, solver-specific optimisation, recommendation, separate post-optimisation validation, and reporting. The implementation is authoritative for the software capabilities described below.
 
 ## Software setup
 
@@ -15,24 +15,32 @@ addpath(fullfile(pwd, 'scripts'));
 setupPath;
 ```
 
-### Recorded verification environment
+### Recorded verification
 
-The retained public regression evidence identifies Git commit `457b1d2423cddff1132965cf9ed00945c37fbc76` (`main`), **MATLAB R2026a Update 4** (`26.1.0.3312084`), and **740 passed, 0 failed, 0 incomplete** tests. The separately retained audit bundle is identified as `SBSO-public-release-verification-457b1d2423cd`, with a per-test result CSV, summary CSV, execution log, and checksums. These are recorded results, **not** a fresh test execution and **not** a formal minimum supported MATLAB release.
+The recorded test evidence has three parts:
 
-Check the currently inspected revision with `git rev-parse HEAD`; results for a different commit or environment require their own verification. `GaussianProcessBO` requires the MathWorks Statistics and Machine Learning Toolbox (`bayesopt`, `optimizableVariable`, and `bestPoint`). The BBOB `*_parallel.m` runners additionally require **Parallel Computing Toolbox** for `parpool` and `parfor` execution. These dependencies are workflow-specific rather than guarantees of identical execution across environments.
+| Revision | Evidence |
+| --- | --- |
+| `457b1d2423cddff1132965cf9ed00945c37fbc76` (public) | Full suite under MATLAB R2026a Update 4 (`26.1.0.3312084`): 740 passed, 0 failed, 0 incomplete. Retained as the audit bundle `SBSO-public-release-verification-457b1d2423cd` (per-test results, summary, execution log and checksums). |
+| Development tree containing the corrections later released in `5f920e5` | Same MATLAB release: unit collection 541/541 passed, including the 28 focused archive-compatibility tests; applicable integration subset 248/248 passed. The 193 tests that execute full optimisation, benchmark or publication workflows were excluded from this run by design. |
+| `5f920e5` (public) | The verified corrections were transferred file by file as reviewed changes. No separate full-suite run of this revision is recorded. |
+
+The corrections strengthened archive admission (exact decision identity and structured mandatory compatibility fields), the handling of single-row observations, Student-t half-widths, per-decision replication accounting, validation candidate checks, and file-integrity and source-revision checks for official study runs (see [CHANGELOG](../CHANGELOG.md)). R2026a Update 4 is the tested release, not a declared minimum. Check the revision you are using with `git rev-parse HEAD`; a different revision or environment needs its own test run.
+
+`GaussianProcessBO` requires the MathWorks Statistics and Machine Learning Toolbox (`bayesopt`, `optimizableVariable`, and `bestPoint`). The BBOB `*_parallel.m` runners additionally require **Parallel Computing Toolbox** for `parpool` and `parfor` execution. These dependencies are workflow-specific rather than guarantees of identical execution across environments.
 
 ## Current software verification
 
 ### Test suite
 
-Run all unit and integration tests from the repository root:
+Run the complete unit and integration suite from the repository root:
 
 ```matlab
 addpath(fullfile(pwd, 'scripts'));
 results = runAllTests();
 ```
 
-Test results must be assessed from the returned `matlab.unittest.TestResult` array for the checked-out revision and execution environment. Unit and integration tests check implementation behaviour; they do not rerun or validate the retained inventory and BBOB numerical studies.
+`runAllTests` runs every test under `tests`, including the tests that execute complete optimisation, benchmark and publication workflows; it is not the reduced subset used for the development verification above. Test results must be assessed from the returned `matlab.unittest.TestResult` array for the checked-out revision and execution environment. Unit and integration tests check implementation behaviour; they do not rerun or validate the retained inventory and BBOB numerical studies.
 
 ### RNG seed derivation
 
@@ -92,9 +100,9 @@ This is software-conformance evidence for evaluation mediation, budget and archi
 
 ### Inventory study and external reference check
 
-The [`inventorySS` example](../examples/inventorySS/README.md) implements the finite-horizon constrained integer `(s,S)` application. The manuscript study reports **20 RandomSearch and 20 ABS optimisation runs**, **40 separately assessed recommendations**, **10,000 optimisation replications**, and **8,000 validation replications**. All 40 returned recommendations were estimated feasible during optimisation; **38/40** were classified feasible under fresh validation evidence. Only **18 index-matched RS--ABS comparisons** were eligible under the stated reporting rule. They are descriptive, **not paired stochastic or common-random-number comparisons**.
+The [`inventorySS` example](../examples/inventorySS/README.md) implements the finite-horizon constrained integer `(s,S)` application. The study reported in the associated article comprises **20 RandomSearch and 20 ABS optimisation runs**, **40 separately assessed recommendations**, **10,000 optimisation replications**, and **8,000 validation replications**. All 40 recommendations were estimated feasible during optimisation; fresh validation classified 38 as feasible and reclassified 2. Validated costs are compared between solvers as unpaired samples, because the runs do not share random numbers across solvers. The benchmark export also tabulates index-matched RS--ABS differences (18 of 20 pairs with both recommendations validation-feasible); equal run indices are identifiers only, so these differences are descriptive and do not support paired inference. The study was executed with development revision `1a0de46`; the public example is the curated release of that code.
 
-A separate external numerical-consistency workflow evaluates **three fixed policies with ten replications per policy**. It is not an optimiser run, a statistical equivalence test, or simulation-model validation. The retained author-supplied evidence identifies bundles `SBSO-inventorySS-benchmark-v1` and `SBSO-inventorySS-published-reference-v1`, each with machine-readable evidence and checksum information. These bundles are **not part of this Git checkout**; their public download locations must be confirmed independently.
+A separate external numerical-consistency workflow evaluates **three fixed policies with ten replications per policy**. It is not an optimiser run, a statistical equivalence test, or simulation-model validation. The study records are retained as the bundles `SBSO-inventorySS-benchmark-v1` and `SBSO-inventorySS-published-reference-v1`, each with machine-readable evidence and checksums. They are retained outside this repository; this repository does not provide access to them.
 
 For publication checks, read the retained evidence and its manifests, then use existing reporting/export helpers. Their outputs are derived artifacts, not new simulation evidence. Do not rerun the finite-budget study simply to regenerate a table or figure.
 
@@ -106,15 +114,15 @@ the source implementation and retained tests for the frozen finite-budget
 Tier-C workflow. The workflow separates optimisation, recommendation
 extraction, post-optimisation validation, and read-only reporting.
 
-The manuscript's frozen BBOB design has eight functions, six dimensions, five structural instances, three optimisation macroreplications per instance, and four solvers: **2,880 optimisation runs** and **1,228,800 accounted optimisation replications**. Each endpoint recommendation is assessed using **8,192 fresh validation replications** (2,880 records). A predefined four-function/three-dimension longitudinal subset has **1,440 intermediate validation records** at 4,096 replications each. Total validation effort is **4,320 records** and **29,491,200 replications**. The 100% checkpoint reuses its endpoint assessment, rather than generating another endpoint record.
+The BBOB study design reported in the associated article has eight functions, six dimensions, five structural instances, three optimisation macroreplications per instance, and four solvers: **2,880 optimisation runs** and **1,228,800 accounted optimisation replications**. Each endpoint recommendation is assessed using **8,192 fresh validation replications** (2,880 records). A predefined four-function/three-dimension longitudinal subset has **1,440 intermediate validation records** at 4,096 replications each. Total validation effort is **4,320 records** and **29,491,200 replications**. The 100% checkpoint reuses its endpoint assessment, rather than generating another endpoint record.
 
 For reporting, macroreplication objective gaps are averaged **within structural instance**, then the five instance means are equally weighted. The structural-instance range is descriptive, **not** a confidence interval. The comparisons are within function--dimension conditions and do not support a global solver ranking, cross-solver stochastic pairing, or convergence-rate claim.
 
-The checked-out source contains the Tier-C protocol, optimisation/validation manifests, record validators, evidence-audit functions, and read-only reporting utilities. The retained scientific records, reporting summaries, and checksums are separate from the public source repository. Author-supplied audit materials contain optimisation and validation manifests, the `D2.14_FINAL_optimisation_evidence_ledger.csv` and `D2.15_FINAL_validation_evidence_ledger.csv` ledgers, and derived reporting summaries. Their online release-asset location has not been verified from this checkout. Verify the appropriate package manifest and checksums before using such evidence to reproduce manuscript tables or plots. No fresh optimisation, simulation, or validation is necessary for read-only reporting from completed evidence.
+The repository contains the Tier-C protocol, optimisation and validation manifests, record validators, evidence-audit functions and read-only reporting utilities. The study was executed with development revision `43dc6c3`; the public workflow is the curated release of that code, and its solver settings coincide with those used in the study. The retained records form a versioned evidence package, kept outside this repository, containing the optimisation and validation manifests, the ledgers `D2.14_FINAL_optimisation_evidence_ledger.csv` and `D2.15_FINAL_validation_evidence_ledger.csv`, derived reporting summaries and checksums. This repository does not provide access to the package. Where the records are available, verify the package manifest and checksums before deriving tables or figures from them. No fresh optimisation, simulation, or validation is necessary for read-only reporting from completed evidence.
 
-### ABS and separately developed UALBS
+### ArchiveBandSearch
 
-The public `ArchiveBandSearch` solver uses finite accumulated archive summaries for **heuristic** spatial acquisition; it does not certify Lipschitz constants or propagate the stored Monte Carlo uncertainty summary as confidence bands. The separate UALBS extension and ABS--UALBS focused study were removed from this public source and test snapshot. Do not represent them as included, validated toolbox functionality; study-specific software/evidence distribution would need independent verification.
+`ArchiveBandSearch` ranks candidates with heuristic spatial quantities computed from the pooled archive records. Its Lipschitz-type constants and bands are ranking scores under Monte Carlo noise; they are not certified bounds or statistical confidence bounds, and objective half-widths are not propagated into them. Constraint half-widths can influence acquisition indirectly: under an uncertainty-aware feasibility rule they enter the recorded constraint violations, which the solver's violation scores use.
 
 ## Verification and reproducibility boundaries
 

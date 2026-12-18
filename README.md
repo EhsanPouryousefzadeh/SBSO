@@ -1,108 +1,105 @@
 # SBSO MATLAB Toolbox
 
-**SBSO (Stochastic Black-Box Simulation Optimisation)** is a MATLAB research-software framework for finite-budget stochastic black-box simulation optimisation. It makes the different roles of finite Monte Carlo evidence explicit, from stochastic evaluation and estimation through compatible accumulation, solver-specific search, provisional recommendation, separate post-optimisation validation, and reporting.
+SBSO (Stochastic Black-Box Simulation Optimisation) is a MATLAB framework for optimising stochastic simulation models under a finite simulation budget.
 
-Objective values and, where configured, stochastic constraints are estimated from simulation output rather than observed exactly. SBSO provides common evidence-handling infrastructure while leaving candidate generation, search updates, and recommendation rules to individual solvers. The framework does not prescribe a universally preferable optimisation algorithm.
+In simulation optimisation, the objective and any constraints of a candidate decision are known only through Monte Carlo estimates. The same simulation output may be used to evaluate a candidate, pooled with earlier output at that candidate, used to guide the search, and used to choose the final recommendation. SBSO gives each of these roles an explicit place in the software. It also assesses the recommendation afterwards with fresh simulation output that never returns to the search. This evidence lifecycle is shared by every solver in the toolbox, so results from different solvers can be reported on the same basis.
 
-## Evidence lifecycle and architecture
+## Main capabilities
 
-```text
-During optimisation (repeated under the budget):
-  solver chooses candidate -> EvaluationOracle -> EvaluationResult
-  -> compatible archive accumulation where applicable
-  -> solver state update and provisional recommendation
-  (effort accounting and stochastic provenance are recorded)
+- **Oracle-mediated evaluation.** Solvers reach the simulator only through `sbso.core.EvaluationOracle`. The oracle runs the replications, maps outputs to objective and constraint responses, estimates means and confidence half-widths, assesses feasibility and records the random-number context of every replication.
+- **Admission-controlled accumulation.** Repeated evaluations of a decision are pooled only when they describe the same evidence. Pooling requires exact decision identity, the same recorded simulator, estimator, output mappings, random-number regime and feasibility specification, and, where replication contexts are retained, no overlapping replications. Incompatible batches are rejected rather than silently merged.
+- **Stochastic constraints.** Constraints are written as residuals g(x) ≤ 0 and assessed under a point-estimate or an uncertainty-aware rule (`sbso.constraints.FeasibilityAudit`).
+- **Replication-based budget accounting.** Optimisation effort is counted in simulation replications by `sbso.budget.BudgetController`. Post-optimisation validation draws on its own allowance.
+- **Controlled random numbers.** `sbso.rng.RNGManager` derives a seed for every replication from recorded identifiers and records it in the replication context; when `UseStreams` is true (the default) it also constructs a `RandStream` from that seed. It supports evaluation and scenario seed modes, raises an error when it detects seed reuse, and provides preflight checks for predeclared study designs.
+- **Separate validation.** `sbso.validation.ValidationProtocol` re-evaluates a recommendation, or a shortlist of candidates, with fresh replications. It leaves the completed optimisation result unchanged.
+- **Continuous and integer decisions.** Bounded continuous (`sbso.space.BoxSpace`) and integer (`sbso.space.IntegerBoxSpace`) decision spaces are supported.
 
-After optimisation:
-  ValidationProtocol -> fresh evaluation evidence -> reporting
-  (no feedback into the completed search)
-```
+## Solvers
 
-`sbso.core.EvaluationOracle` mediates stochastic evaluations for the included solvers, coordinating simulator execution, output mapping, Monte Carlo estimation, feasibility assessment, and replication-context construction. The architecture distinguishes individual evaluation batches from pooled archive records and records simulation-effort and random-number provenance. The `Problem` object describes the configured problem; the optimisation archive, trace, budget state, solver result, and validation evidence are runtime information rather than fields of that static definition.
+| Solver | Decision space | Objective | Stochastic constraints | Recommendation |
+| --- | --- | --- | --- | --- |
+| `sbso.algorithms.RandomSearch` | Continuous or integer box | Minimise or maximise | Supported | Best evaluated archive record |
+| `sbso.algorithms.ArchiveBandSearch` (ABS) | Continuous or integer box | Minimise or maximise | Supported | Best evaluated archive record |
+| `sbso.algorithms.SPSA` | Continuous box | Minimise | Not supported | Final iterate, which need not have been evaluated itself |
+| `sbso.algorithms.GaussianProcessBO` | Continuous box | Minimise | Not supported | Visited point returned by `bayesopt` (`bestPoint`), with its archive record |
 
-## Implemented solvers and supported scope
+ArchiveBandSearch was developed on SBSO as an example of an archive-driven method. It ranks candidates using the pooled archive records, so accumulated evidence is the input to its search. Its Lipschitz-type envelope and band quantities are heuristic ranking scores computed from noisy estimates; they are not certified bounds. `GaussianProcessBO` integrates MathWorks `bayesopt` and requires the Statistics and Machine Learning Toolbox.
 
-SBSO provides four implemented solvers and two bounded decision-space classes: `sbso.space.BoxSpace` (continuous) and `sbso.space.IntegerBoxSpace` (integer, including singleton coordinates).
-
-| Solver | Decision space and objective sense | Stochastic constraints | Implementation and recommendation boundary |
-| --- | --- | --- | --- |
-| `RandomSearch` | Continuous or integer box; minimisation or maximisation | Supported | Random proposals and oracle-mediated fixed-replication evaluations; recommendation selected from evaluated archive evidence. Constraints affect feasibility and recommendation, not proposal generation. |
-| `ArchiveBandSearch` (ABS) | Continuous or integer box; minimisation or maximisation | Supported | Archive-guided candidate generation using compatible pooled evidence; recommendation selected from evaluated archive evidence. Spatial acquisition quantities are heuristic under Monte Carlo noise. |
-| `SPSA` | Continuous `BoxSpace`; minimisation | Not supported | Two oracle-mediated perturbation evaluations per stochastic-approximation step; evaluation-based simulation seeding required. The returned final iterate is not necessarily evaluated at that exact point. |
-| `GaussianProcessBO` | Continuous `BoxSpace`; minimisation | Not supported | Integrates MathWorks `bayesopt`; evaluation-based, stream-controlled simulation RNG required. Returns a visited/evaluated point; SBSO's candidate-specific Monte Carlo uncertainty is not passed to `bayesopt` as an observation-noise input. |
-
-`GaussianProcessBO` requires **Statistics and Machine Learning Toolbox** for `bayesopt`. It is an integration with the MathWorks backend, not an SBSO-native Gaussian-process optimiser. Other solver-specific requirements are documented in the corresponding source and examples.
-
-ABS is a **researcher-defined solver-integration case study**: it demonstrates how accumulated SBSO evidence can inform an independently specified acquisition and candidate-generation mechanism. Its archive-derived spatial parameters and bands are not certified Lipschitz constants, confidence intervals, or deterministic bounds on the unknown expected objective. Integer ABS proposals use direct lattice sampling, including within the intersected local integer box; a `no-eligible-candidate` termination is not proof of exhaustive search.
+New solvers can be added by subclassing `sbso.core.Solver` (see [Getting Started, Section 12](docs/GETTING_STARTED.md#12-integrate-your-own-solver)).
 
 ## Installation
 
-Clone or download the repository, open MATLAB in its root directory, and run:
+SBSO is plain MATLAB code and needs no compilation. Clone or download the repository, start MATLAB in the repository root, and run:
 
 ```matlab
 addpath(fullfile(pwd, 'scripts'));
 setupPath;
 ```
 
-A formal minimum MATLAB version has not been established. The retained reference regression was executed with **MATLAB R2026a Update 4**; this is a tested environment, not a minimum-version requirement. See [Reproducibility](docs/REPRODUCIBILITY.md) for environment, RNG, and verification qualifications.
+`setupPath` adds the `src` folder to the MATLAB path. The test suite was run under MATLAB R2026a Update 4 (see [Verification](#verification)). A minimum supported release has not been determined.
 
-## Quick start: optimisation followed by validation
+Optional toolboxes:
+- Statistics and Machine Learning Toolbox, for `GaussianProcessBO`.
+- Parallel Computing Toolbox, for the parallel BBOB study runners.
 
-New to SBSO? Follow the [step-by-step Getting Started guide](docs/GETTING_STARTED.md) to run your first stochastic optimisation, assess the recommendation using separate post-optimisation validation, and connect your own simulation model.
+## Quick start
 
-The noisy-quadratic example performs a `RandomSearch` optimisation and then evaluates its recommendation using separate post-optimisation evidence:
+This example runs `RandomSearch` on a two-dimensional noisy quadratic and then validates the recommendation with 100 fresh replications:
 
 ```matlab
-addpath(fullfile(pwd, 'scripts'));
-setupPath;
 addpath(fullfile(pwd, 'examples', 'noisyQuadratic'));
 workflow = run_noisy_quadratic_random_search_validation();
+
+workflow.optimisation.solverResult.toTable()   % search summary
+workflow.validationResult.toTable()            % validation summary
 ```
 
-Inspect the resulting optimisation and validation summaries:
+The [Getting Started guide](docs/GETTING_STARTED.md) goes through this example step by step. It then shows how to connect your own simulation model, add constraints, choose a solver and write a new one.
 
-```matlab
-workflow.optimisation.solverResult.toTable()
-workflow.validationResult.toTable()
-```
+## Examples
 
-See the [example entry point](examples/noisyQuadratic/run_noisy_quadratic_random_search_validation.m) for options, including validation of an archive shortlist rather than only the provisional incumbent. The example generates new stochastic evaluations; it is not a reproduction of the manuscript's frozen empirical studies.
+| Folder | Content |
+| --- | --- |
+| [`examples/noisyQuadratic`](examples/noisyQuadratic) | Small optimisation and validation workflows for each solver, and a four-solver conformance check |
+| [`examples/inventorySS`](examples/inventorySS/README.md) | Periodic-review (s,S) inventory problem with integer decisions and a stochastic service constraint; RandomSearch–ABS benchmark; fixed-policy comparison with published values |
+| [`examples/bbobNoisy`](examples/bbobNoisy/README.md) | Noisy BBOB test functions, four solver workflows, and the finite-budget Tier-C study protocol with separate validation and reporting |
 
-## Archive compatibility and separate validation
+The inventory and BBOB folders contain the code of the computational studies reported in the associated article:
+- Inventory study: separate validation reclassified 2 of 40 recommendations that had been estimated feasible during optimisation.
+- BBOB study: 2,880 optimisation runs were assessed with 4,320 validation records.
 
-Archive accumulation is **conditional**, not automatic whenever decisions have the same coordinates. Admission requires exact decision identity and compatibility of the recorded simulator, estimator, output mapping, RNG regime, and feasibility specification. Caller-supplied compatibility keys may provide additional grouping information but **cannot override mandatory evidence-compatibility checks**. Incompatible or insufficiently documented batches must not be silently pooled. Admitted batches contribute via replication counts, sample means, and sample variances, with feasibility recomputed where applicable. When replication contexts are retained, detectable overlap of recorded stochastic evidence is rejected.
+The study records are kept in versioned evidence packages outside this repository. Running an example generates new stochastic evaluations; it does not reproduce the retained records. See [Reproducibility](docs/REPRODUCIBILITY.md).
 
-These checks do **not** establish complete simulator equivalence, identical distribution, or statistical independence. Hidden simulator state and missing replication contexts may limit what the archive can verify.
+## Verification
 
-`sbso.validation.ValidationProtocol` generates fresh stochastic assessment evidence for a completed recommendation or supported candidate set under a **separate validation-replication allowance**. It creates its evaluation oracle from the `Problem` supplied for validation; this need not be a different `Problem` object. Validation evidence does not update or resume the completed optimisation search, archive, trace, budget, or provisional recommendation. Separate evidence stages alone do not guarantee statistically independent samples, and selecting among candidates using their validation evidence can introduce finite-sample selection effects.
-
-## Examples and empirical-study materials
-
-- [**noisyQuadratic**](examples/noisyQuadratic): solver-specific optimisation/validation examples and a four-solver workflow-conformance check. These exercise software responsibilities; they are not comparative performance evidence.
-- [**inventorySS**](examples/inventorySS/README.md): constrained integer inventory workflows, a descriptive RandomSearch--ArchiveBandSearch study, and a fixed-policy numerical-consistency comparison with published values. The manuscript reports **40 optimisation-time estimated-feasible recommendations** and **38 validation-time feasible classifications**. Index-matched RS--ABS runs are **not paired stochastic observations** or a cross-solver common-random-number experiment.
-- [**bbobNoisy**](examples/bbobNoisy/README.md): noisy BBOB problem implementations, four solver-integration examples, and the frozen finite-budget Tier-C workflow for optimisation, separate validation, evidence auditing, and read-only reporting. The retained Tier-C study comprises **2,880 optimisation runs** and **4,320 validation records**, with descriptive results under its specified protocol.
-
-**Source code is not the retained empirical evidence.** The manuscript's frozen study outputs, validation records, reporting summaries, and publication derivatives are maintained separately from this repository checkout. Having an example or reporting script available does not establish that a particular empirical run was reproduced. See the example documentation and [Reproducibility](docs/REPRODUCIBILITY.md) for the distinction between running workflows and checking retained evidence.
-
-## Tests and reproducibility
-
-Run the unit and integration tests from the repository root:
+Run the complete unit and integration suite from the repository root:
 
 ```matlab
 addpath(fullfile(pwd, 'scripts'));
 results = runAllTests();
 ```
 
-Inspect the returned `matlab.unittest.TestResult` array for the **revision and environment actually executed**. The retained reference regression for commit **`457b1d2423cddff1132965cf9ed00945c37fbc76`** recorded **740 passed, 0 failed, and 0 incomplete tests** under MATLAB R2026a Update 4. This historical result is not a claim that tests have been rerun for subsequent revisions.
+`runAllTests` runs every test under `tests`, including the tests that execute complete optimisation, benchmark and publication workflows.
 
-The [reproducibility guide](docs/REPRODUCIBILITY.md) documents RNG seed derivation and provenance, archive and validation safeguards, conformance tests, and the distinction between source workflows, separately retained empirical evidence, and read-only publication reporting.
+Recorded test results:
 
-## Scope and scientific interpretation
+| Revision | Result |
+| --- | --- |
+| `457b1d2` (public) | Full suite under MATLAB R2026a Update 4: 740 passed, 0 failed, 0 incomplete |
+| Development tree with the corrections released in `5f920e5` | Unit collection 541/541 passed; applicable integration subset 248/248 passed (same MATLAB release); the 193 scientific-workflow tests were excluded from this run by design |
+| `5f920e5` (public) | Contains those verified corrections; no separate full-suite run of this revision is recorded |
 
-SBSO supplies executable infrastructure for finite-budget stochastic simulation optimisation; it does not remove Monte Carlo uncertainty. Optimisation-time estimates and fresh validation-time classifications are finite-sample evidence, not exact expected values or feasibility certificates. Compatibility checks and recorded seeds do not, by themselves, prove independence or full replay equivalence under changed execution conditions.
+The tests cover:
+- oracle evaluation, estimation and feasibility assessment;
+- archive admission, pooling and rejection of incompatible or overlapping evidence;
+- budget accounting and random-number construction and replay;
+- solver workflows on continuous and integer problems;
+- the separation of validation from optimisation.
 
-No deterministic global-optimality, convergence, certified Lipschitz-bound, or universal solver-superiority guarantee is claimed. Common interfaces do not mean every solver supports the same decision spaces, stochastic constraints, or RNG modes.
+## Citation
 
-## Citation and licence
+If you use SBSO in your research, please cite the software using [`CITATION.cff`](CITATION.cff); GitHub's "Cite this repository" button produces APA and BibTeX entries from it. An article describing SBSO has been prepared for submission; its reference will be added here once it is available.
 
-For academic use, cite the software using [`CITATION.cff`](CITATION.cff). The repository is distributed under the [BSD 3-Clause License](LICENSE).
+## Licence
+
+SBSO is distributed under the [BSD 3-Clause License](LICENSE).
