@@ -60,18 +60,30 @@ Post-optimisation validation reassesses a selected decision with new simulation 
 ### 2. Before you begin
 
 You need:
-- MATLAB, with basic familiarity with the Command Window and the Editor.
-- The SBSO repository, cloned or downloaded from [GitHub](https://github.com/EhsanPouryousefzadeh/SBSO).
+- MATLAB R2026a or later, with basic familiarity with the Command Window and the Editor.
+- SBSO 1.0.0, installed either as the MATLAB toolbox `SBSO-1.0.0.mltbx` or as a Git clone of the [repository](https://github.com/EhsanPouryousefzadeh/SBSO) (see Section 3).
 
-The tutorial workflows are documented as executed under MATLAB R2026a Update 4 at revision `bbff551`. For revision `5f920e5`, the options and methods used in this guide were checked by static inspection of the source; the tutorial was not rerun at that revision. R2026a Update 4 is the tested release; a minimum supported release has not been determined. `MeanEstimator` computes Student-t quantiles with the core MATLAB function `betaincinv`, so no toolbox is needed for confidence half-widths.
+The tutorial workflows are documented as executed under MATLAB R2026a Update 4 at revision `bbff551`. For revision `5f920e5`, the options and methods used in this guide were checked by static inspection of the source; the tutorial was not rerun at that revision. SBSO 1.0.0 requires MATLAB R2026a or later. The recorded verification was performed on Windows; Linux, macOS and MATLAB Online have not been verified for this release. `MeanEstimator` computes Student-t quantiles with the core MATLAB function `betaincinv`, so no toolbox is needed for confidence half-widths.
 
-Toolboxes are needed only for specific workflows:
+The core toolbox needs no other MathWorks product. Optional toolboxes are needed only for specific workflows:
 - `GaussianProcessBO` requires the Statistics and Machine Learning Toolbox.
 - The parallel BBOB Tier-C runners require the Parallel Computing Toolbox.
 
-In this guide, the repository root is the folder that contains `src`, `scripts`, `examples` and `README.md`.
+In this guide, the SBSO folder is the folder that contains `src`, `examples` and `README.md`: the toolbox installation folder, or the root of a Git clone.
 
 ### 3. Set up SBSO in MATLAB
+
+#### Option A: MATLAB toolbox
+
+Open `SBSO-1.0.0.mltbx` in MATLAB, or run `matlab.addons.install('SBSO-1.0.0.mltbx')`. Installation adds the SBSO `src` folder to the MATLAB path; there is no setup script to run. Check the installation with:
+
+```matlab
+which -all sbso.core.Problem
+```
+
+The result should be inside the MATLAB Add-Ons folder. The toolbox does not include the test suite or the `scripts` folder; use a Git clone for those (Option B).
+
+#### Option B: Git clone
 
 1. Open MATLAB.
 2. Set the Current Folder to the repository root.
@@ -90,17 +102,27 @@ which -all sbso.core.EvaluationOracle
 which -all runAllTests
 ```
 
-The first result should be in the `src` folder of the repository you intend to use. If another SBSO checkout is listed, fix the path order before continuing. Do not add the whole repository with `addpath(genpath(...))`.
+The first result should be in the `src` folder of the repository you intend to use. If another SBSO copy is listed, such as an installed toolbox, fix the path order before continuing. Do not add the whole repository with `addpath(genpath(...))`.
+
+#### Locate the SBSO folder
+
+With either option, this finds the SBSO folder, which the following sections use to reach the examples:
+
+```matlab
+sbsoRoot = fileparts(fileparts(fileparts(fileparts(which('sbso.core.Problem')))));
+```
 
 ### 4. Run your first optimisation and validation
 
-This step optimises a two-dimensional noisy quadratic with `RandomSearch` and then validates the recommendation with fresh replications. With the Current Folder still set to the repository root:
+This step optimises a two-dimensional noisy quadratic with `RandomSearch` and then validates the recommendation with fresh replications. From a Git clone, with the Current Folder still set to the repository root:
 
 ```matlab
 addpath(fullfile(pwd, 'examples', 'noisyQuadratic'));
 
 workflow = run_noisy_quadratic_random_search_validation();
 ```
+
+With the toolbox installed, or from any Current Folder, add the example folder with `addpath(fullfile(sbsoRoot, 'examples', 'noisyQuadratic'))` (Section 3) and run the same `workflow = ...` line.
 
 The default settings request:
 
@@ -244,7 +266,7 @@ absWorkflow.validationResult.toTable()
 - **[Inventory (s,S) example](../examples/inventorySS/README.md):** integer decisions, a stochastic service constraint and separate validation. Start with `run_inventory_ss_random_search.m` or `run_inventory_ss_archive_band_search.m`.
 - **[Noisy BBOB example](../examples/bbobNoisy/README.md):** continuous noisy test functions with small workflows for all four solvers. Start with `run_bbob_noisy_random_search.m`.
 
-Both folders also contain the full study workflows of the associated article. These are large experiments with fixed protocols and provenance checks. Read the example README before running them.
+Add a folder to the path with `addpath(fullfile(sbsoRoot, 'examples', 'inventorySS'))` or `'bbobNoisy'`. Both folders also contain the full study workflows of the associated article. These are large experiments with fixed protocols and provenance checks that record or check the Git state, so run them from a Git clone; the BBOB Tier-C entry points require Windows. Read the example README before running them.
 
 ---
 
@@ -272,7 +294,7 @@ Outside the SBSO repository, create a folder such as `SBSO_Tutorial` containing 
 1. `myStochasticCostSimulator.m`, the one-replication simulator;
 2. `myFirstSBSOExperiment.m`, the experiment script.
 
-Run `setupPath` (Section 3) in the same MATLAB session, then make `SBSO_Tutorial` the Current Folder.
+Make sure SBSO is on the MATLAB path (Section 3: installed toolbox, or `setupPath` in a Git clone), then make `SBSO_Tutorial` the Current Folder. With a Git clone, run `setupPath` in the same MATLAB session; the check at the top of the script refers to it.
 
 #### Step B: Write one simulation replication
 
@@ -511,9 +533,9 @@ A solver written this way can use any recommendation rule; record its meaning in
 
 | Symptom | What to check |
 | --- | --- |
-| `Unrecognized function or variable 'setupPath'` | Start from the repository root and run `addpath(fullfile(pwd, 'scripts'))` first. |
-| MATLAB cannot find `sbso.core.Problem` | Run `setupPath`; inspect `which -all sbso.core.Problem`. |
-| MATLAB uses another SBSO checkout | Inspect `which -all` and correct the path order. |
+| `Unrecognized function or variable 'setupPath'` | `setupPath` belongs to a Git clone: start from the repository root and run `addpath(fullfile(pwd, 'scripts'))` first. An installed toolbox needs no setup script. |
+| MATLAB cannot find `sbso.core.Problem` | Toolbox: check that SBSO is installed and enabled in the Add-On Manager. Git clone: run `setupPath`. Then inspect `which -all sbso.core.Problem`. |
+| MATLAB uses another SBSO copy | Inspect `which -all`; disable the installed toolbox or correct the path order. |
 | MATLAB cannot find `myStochasticCostSimulator` | Save the function under that exact file name in the Current Folder or on the path. |
 | Error about `context.Stream` | Use `RNGManager(..., 'UseStreams', true)` and draw with `randn(context.Stream)`. |
 | Invalid decision bounds | Check dimension, finite values and strict lower < upper bounds for `BoxSpace`. |
@@ -529,5 +551,5 @@ A solver written this way can use any recommendation rule; record its meaning in
 - [Reproducibility](REPRODUCIBILITY.md): random-number protocols, archive admission, validation and the study evidence.
 - [Inventory README](../examples/inventorySS/README.md) and [problem specification](../examples/inventorySS/PROBLEM_SPECIFICATION.md): a constrained integer application.
 - [BBOB-Noisy README](../examples/bbobNoisy/README.md): continuous test problems and the Tier-C study workflow.
-- [`scripts/runAllTests.m`](../scripts/runAllTests.m): the complete test suite, including the scientific-workflow tests.
+- [`scripts/runAllTests.m`](../scripts/runAllTests.m): the complete test suite, including the scientific-workflow tests (Git clone only).
 - [Citation information](../CITATION.cff) and [licence](../LICENSE).

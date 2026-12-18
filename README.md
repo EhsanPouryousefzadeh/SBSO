@@ -1,6 +1,6 @@
 # SBSO MATLAB Toolbox
 
-SBSO (Stochastic Black-Box Simulation Optimisation) is a MATLAB framework for optimising stochastic simulation models under a finite simulation budget.
+SBSO (Stochastic Black-Box Simulation Optimisation) is a MATLAB framework for optimising stochastic simulation models under a finite simulation budget. Current version: 1.0.0.
 
 In simulation optimisation, the objective and any constraints of a candidate decision are known only through Monte Carlo estimates. The same simulation output may be used to evaluate a candidate, pooled with earlier output at that candidate, used to guide the search, and used to choose the final recommendation. SBSO gives each of these roles an explicit place in the software. It also assesses the recommendation afterwards with fresh simulation output that never returns to the search. This evidence lifecycle is shared by every solver in the toolbox, so results from different solvers can be reported on the same basis.
 
@@ -27,27 +27,52 @@ ArchiveBandSearch was developed on SBSO as an example of an archive-driven metho
 
 New solvers can be added by subclassing `sbso.core.Solver` (see [Getting Started, Section 12](docs/GETTING_STARTED.md#12-integrate-your-own-solver)).
 
+## Requirements
+
+- MATLAB R2026a or later. The core toolbox needs no other MathWorks product.
+- Optional, for specific features only:
+  - Statistics and Machine Learning Toolbox, for `GaussianProcessBO`;
+  - Parallel Computing Toolbox, for the parallel BBOB Tier-C runners.
+
+SBSO is plain MATLAB code with no compiled components. The recorded verification of SBSO was performed on Windows with MATLAB R2026a (see [Verification](#verification)). It can also be installed on Linux, macOS and MATLAB Online, which have not been verified for this release. The official BBOB Tier-C entry points require Windows.
+
 ## Installation
 
-SBSO is plain MATLAB code and needs no compilation. Clone or download the repository, start MATLAB in the repository root, and run:
+### MATLAB toolbox
+
+Download `SBSO-1.0.0.mltbx` from the [GitHub Releases page](https://github.com/EhsanPouryousefzadeh/SBSO/releases) and open it in MATLAB, or run:
+
+```matlab
+matlab.addons.install('SBSO-1.0.0.mltbx');
+```
+
+Installation adds the SBSO `src` folder to the MATLAB path; no setup script is needed. The toolbox contains the source, the examples and the documentation. The test suite and the `scripts` folder are distributed only with the source repository. To uninstall, use the Add-On Manager.
+
+### Git clone
+
+Clone the repository, start MATLAB in the repository root, and run:
 
 ```matlab
 addpath(fullfile(pwd, 'scripts'));
 setupPath;
 ```
 
-`setupPath` adds the `src` folder to the MATLAB path. The test suite was run under MATLAB R2026a Update 4 (see [Verification](#verification)). A minimum supported release has not been determined.
+`setupPath` adds the `src` folder to the MATLAB path. Use a clone to run the test suite and the official study workflows: the inventory benchmark and published-reference check, and the BBOB Tier-C study. These workflows record or check the Git state of the checkout. The Tier-C entry points require Windows.
 
-Optional toolboxes:
-- Statistics and Machine Learning Toolbox, for `GaussianProcessBO`.
-- Parallel Computing Toolbox, for the parallel BBOB study runners.
+### Locating the examples
+
+With either installation, this finds the SBSO folder and adds an example to the path:
+
+```matlab
+sbsoRoot = fileparts(fileparts(fileparts(fileparts(which('sbso.core.Problem')))));
+addpath(fullfile(sbsoRoot, 'examples', 'noisyQuadratic'));
+```
 
 ## Quick start
 
-This example runs `RandomSearch` on a two-dimensional noisy quadratic and then validates the recommendation with 100 fresh replications:
+This example runs `RandomSearch` on a two-dimensional noisy quadratic and then validates the recommendation with 100 fresh replications. After adding `examples/noisyQuadratic` to the path as shown above:
 
 ```matlab
-addpath(fullfile(pwd, 'examples', 'noisyQuadratic'));
 workflow = run_noisy_quadratic_random_search_validation();
 
 workflow.optimisation.solverResult.toTable()   % search summary
@@ -72,7 +97,7 @@ The study records are kept in versioned evidence packages outside this repositor
 
 ## Verification
 
-Run the complete unit and integration suite from the repository root:
+Run the complete unit and integration suite from the root of a Git clone:
 
 ```matlab
 addpath(fullfile(pwd, 'scripts'));
@@ -98,7 +123,7 @@ The tests cover:
 
 ## Citation
 
-If you use SBSO in your research, please cite the software using [`CITATION.cff`](CITATION.cff); GitHub's "Cite this repository" button produces APA and BibTeX entries from it. An article describing SBSO has been prepared for submission; its reference will be added here once it is available.
+If you use SBSO in your research, please cite the software, including its version, using [`CITATION.cff`](CITATION.cff); GitHub's "Cite this repository" button produces APA and BibTeX entries from it. An article describing SBSO has been prepared for submission; its reference will be added here once it is available.
 
 ## Licence
 
