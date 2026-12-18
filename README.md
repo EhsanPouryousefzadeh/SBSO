@@ -1,5 +1,9 @@
 # SBSO MATLAB Toolbox
 
+<p align="center">
+  <img src="SBSO_logo.png" alt="SBSO logo" width="600">
+</p>
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25389199.svg)](https://doi.org/10.5281/zenodo.25389199)
 
 SBSO (Stochastic Black-Box Simulation Optimisation) is a MATLAB framework for optimising stochastic simulation models under a finite simulation budget. Current version: 1.0.0.
