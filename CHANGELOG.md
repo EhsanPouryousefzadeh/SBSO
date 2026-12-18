@@ -5,9 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org/). This changelog
 describes the software and its documentation, not versions of the associated
 scientific article.
 
-## [1.0.0]
+## [1.0.0] - 2026-12-18
 
 First official release.
+
+Archived on Zenodo: [10.5281/zenodo.25389200](https://doi.org/10.5281/zenodo.25389200).
+GitHub Release: [v1.0.0](https://github.com/EhsanPouryousefzadeh/SBSO/releases/tag/v1.0.0).
 
 ### Framework
 
