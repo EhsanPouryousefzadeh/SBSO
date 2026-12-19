@@ -46,7 +46,7 @@ SBSO is plain MATLAB code with no compiled components. The recorded verification
 
 ### MATLAB toolbox
 
-Download [`SBSO-1.0.1.mltbx`](https://github.com/EhsanPouryousefzadeh/SBSO/releases/download/v1.0.1/SBSO-1.0.1.mltbx) from the [v1.0.1 GitHub Release](https://github.com/EhsanPouryousefzadeh/SBSO/releases/tag/v1.0.1) and open it in MATLAB, or run:
+Download [`SBSO-1.0.1.mltbx`](https://github.com/EhsanPouryousefzadeh/SBSO/releases/download/v1.0.1/SBSO-1.0.1.mltbx) from the [v1.0.1 GitHub Release](https://github.com/EhsanPouryousefzadeh/SBSO/releases/tag/v1.0.1) (SHA-256 `AE3752C2DC83C82BF32697EED02148958DAB38408CCFB7407AB7BCEF2509D620`) and open it in MATLAB, or run:
 
 ```matlab
 matlab.addons.install('SBSO-1.0.1.mltbx');
@@ -134,11 +134,15 @@ These are historical records for the listed revisions; the test suite was not re
 
 ## Citation
 
-If you use SBSO in your research, please cite the version you used. For SBSO 1.0.0:
+If you use SBSO in your research, please cite the version you used. For SBSO 1.0.1:
+
+> Pouryousefzadeh, E. (2026). SBSO: A MATLAB Research-Software Framework for Stochastic Black-Box Simulation Optimisation (Version 1.0.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25401558
+
+For SBSO 1.0.0:
 
 > Pouryousefzadeh, E. (2026). SBSO: A MATLAB Research-Software Framework for Stochastic Black-Box Simulation Optimisation (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25389200
 
-The version DOI [10.5281/zenodo.25389200](https://doi.org/10.5281/zenodo.25389200) identifies release 1.0.0 exactly. The concept DOI [10.5281/zenodo.25389199](https://doi.org/10.5281/zenodo.25389199) refers to SBSO as a whole and always resolves to the latest version. Citation metadata for the current version is in [`CITATION.cff`](CITATION.cff), from which GitHub's "Cite this repository" button produces APA and BibTeX entries. An article describing SBSO has been prepared for submission; its reference will be added here once it is available.
+The version DOIs [10.5281/zenodo.25401558](https://doi.org/10.5281/zenodo.25401558) and [10.5281/zenodo.25389200](https://doi.org/10.5281/zenodo.25389200) identify releases 1.0.1 and 1.0.0 exactly. The concept DOI [10.5281/zenodo.25389199](https://doi.org/10.5281/zenodo.25389199) refers to SBSO as a whole and always resolves to the latest version. Citation metadata for the current version is in [`CITATION.cff`](CITATION.cff), from which GitHub's "Cite this repository" button produces APA and BibTeX entries. An article describing SBSO has been prepared for submission; its reference will be added here once it is available.
 
 ## Licence
 

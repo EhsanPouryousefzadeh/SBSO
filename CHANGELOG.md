@@ -7,6 +7,9 @@ scientific article.
 
 ## [1.0.1] - 2026-12-19
 
+Archived on Zenodo: [10.5281/zenodo.25401558](https://doi.org/10.5281/zenodo.25401558).
+GitHub Release: [v1.0.1](https://github.com/EhsanPouryousefzadeh/SBSO/releases/tag/v1.0.1).
+
 ### Added
 
 - Standalone executable tutorial for user-defined stochastic simulation

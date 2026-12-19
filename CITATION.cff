@@ -7,6 +7,7 @@ authors:
     given-names: "Ehsan"
 version: "1.0.1"
 date-released: "2026-12-19"
+doi: "10.5281/zenodo.25401558"
 repository-code: "https://github.com/EhsanPouryousefzadeh/SBSO"
 license: "BSD-3-Clause"
 abstract: "SBSO is a MATLAB framework for finite-budget stochastic black-box simulation optimisation. It makes the roles of Monte Carlo evidence explicit: oracle-mediated evaluation, admission-controlled accumulation of repeated evaluations, solver-specific search, recommendation, and separate post-optimisation validation with fresh simulation output. Four solvers (RandomSearch, ArchiveBandSearch, SPSA and GaussianProcessBO) share this infrastructure."
